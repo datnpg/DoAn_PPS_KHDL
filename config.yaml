@@ -1,2 +1,86 @@
-# Cấu hình của đồ án sẽ được bổ sung khi triển khai.
-{}
+# Cấu hình chung — Nhóm 07, đề tài A4. Các đường dẫn tính từ gốc repo.
+project:
+  group_id: "Nhom07"
+  topic_id: "A4"
+  topic_name: "Can bao nhieu mau hieu chuan"
+  owners:
+    FP32: "Nguyen Phuc Gia Dat (24110009)"
+    FP16: "Nguyen Phuc Gia Dat (24110009)"
+    INT8_sym: "Phan Tuan Dat (24110011)"
+    UINT8_asym: "Phan Duc Huy (24110084)"
+
+paths:
+  data_dir: "data"
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  checkpoint_fp32: "data/model_fp32.npz"
+  results_dir: "results"
+  tables_dir: "results/tables"
+  figures_dir: "results/figures"
+  logs_dir: "results/logs"
+  models_dir: "results/models"
+  checkpoint_fp16: "results/models/model_fp16.npz"
+  reference_logits: "results/tables/fp_reference_logits.npz"
+  main_csv: "results/ket_qua.csv"
+
+seeds:
+  split_seed: 42
+  train_seed: 42
+  calibration_seed: 2026
+  coverage_sim_seed: 2027
+  counter_exp_seed: 2028
+
+data:
+  dataset_name: "sklearn_digits"
+  scale_divisor: 16.0
+  train_size: 1000
+  cal_size: 400
+  test_size: 397
+  stratify_split: true
+
+model:
+  architecture: "MLP_64_64_10"
+  hidden_layer_sizes: [64]
+  activation: "relu"
+  solver: "adam"
+  max_iter: 500
+  dtype_ref: "float32"
+
+quantization:
+  weight_mode: "int8_symmetric_per_tensor"
+  int8_qmin: -127
+  int8_qmax: 127
+  uint8_qmin: 0
+  uint8_qmax: 255
+  calibration_method: "minmax"
+  quantize_layers: ["input", "hidden_relu", "output_logits"]
+
+experiment:
+  # Rút không hoàn lại trong 400 ảnh hiệu chuẩn (không dùng test).
+  calibration_sizes: [4, 8, 16, 32, 64, 128, 256]
+  n_repeats: 200
+  sampling_strategies: ["random", "stratified_brightness"]
+  brightness_n_bins: 4
+  acc_drop_threshold_pp: 0.5  # Đạt nếu mức giảm accuracy < 0.5 điểm phần trăm.
+  target_pass_rate: 0.95       # Tỷ lệ đạt mục tiêu >= 95%.
+
+uncertainty:
+  ci_method: "wilson"
+  confidence_level: 0.95
+  coverage_sim_trials: 1000
+  coverage_sim_p_values: [0.80, 0.90, 0.95, 0.98]
+
+counter_experiment:
+  dark_only_quantile: 1          # Chi rut mau hieu chuan tu nhom toi nhat (Q1)
+  outlier_scale_factor: 5.0      # Nhan cuong do 1 anh ngoai lai trong tap hieu chuan
+  outlier_count: 1
+  # Q1 có khoảng 400/4 = 100 ảnh: 128 vượt sức chứa khi rút không hoàn lại.
+  calibration_sizes: [16, 32, 64]
+  n_repeats: 100
+
+benchmark_t4:
+  calibration_sizes_N: [8, 16, 32, 64, 128, 256]
+  inference_sizes_M: [200, 400, 800, 1600, 3200]
+  blas_threads: 1            # Cố định số luồng CPU khi đo.
+  timing_warmup_runs: 5
+  timing_repeat_runs: 50
