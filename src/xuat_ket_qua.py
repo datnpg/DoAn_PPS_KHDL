@@ -1,1 +1,1 @@
-"""Xuất kết quả thí nghiệm ra tệp."""
+"""Xuất các bảng kết quả, nhật ký và biểu đồ thí nghiệm."""

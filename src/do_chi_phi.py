@@ -1,1 +1,1 @@
-"""Đo chi phí tính toán của các phương án thí nghiệm."""
+"""Đo thời gian, dung lượng và phân tích độ phức tạp tính toán."""
