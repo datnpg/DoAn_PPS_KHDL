@@ -1,1 +1,15 @@
-# Các thư viện phụ thuộc sẽ được bổ sung khi triển khai.
+# Môi trường khuyến nghị: Python 3.12 (đã kiểm thử).
+# Thuật toán, tính toán số và mô hình
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+joblib==1.5.3
+threadpoolctl==3.6.0
+
+# Cấu hình, bảng kết quả và biểu đồ
+PyYAML==6.0.3
+pandas==2.2.3
+matplotlib==3.10.8
+
+# Kiểm thử
+pytest==8.4.2
