@@ -1,1 +1,1 @@
-"""Tổng hợp thống kê từ các lần lặp thí nghiệm."""
+"""Thống kê, định lượng bất định và lập bảng quyết định hiệu chuẩn."""
