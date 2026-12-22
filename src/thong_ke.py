@@ -61,11 +61,17 @@ def _do_lech_chuan(day: list[float], ddof: int) -> float:
     ddof = _so_nguyen(ddof, "ddof")
     if not 0 <= ddof < len(day):
         raise ValueError("ddof phải không âm và nhỏ hơn số quan sát.")
-    if ddof == 0:
-        return pstdev(day)
-    if ddof == 1:
-        return stdev(day)
-    return stdev(day) * sqrt((len(day) - 1) / (len(day) - ddof))
+    try:
+        if ddof == 0:
+            return pstdev(day)
+        ket_qua = stdev(day)
+        if ddof > 1:
+            ket_qua *= sqrt((len(day) - 1) / (len(day) - ddof))
+    except OverflowError as loi:
+        raise ValueError("Độ lệch chuẩn vượt miền float.") from loi
+    if not isfinite(ket_qua):
+        raise ValueError("Độ lệch chuẩn vượt miền float.")
+    return ket_qua
 
 
 def tinh_do_lech_chuan(gia_tri: Sequence[float], ddof: int = 1) -> float:
