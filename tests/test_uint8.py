@@ -14,6 +14,15 @@ from src.luong_tu_hoa.uint8_bat_doi_xung import (
 )
 
 
+def test_so_nguyen_hai_phia_nua_buoc() -> None:
+    nua = 2**53
+    x = np.array([nua - 1, nua, nua + 1], dtype=np.int64)
+    for dau in (1, -1):
+        ma = luong_tu_hoa_uint8(dau * x, 2 * nua, 128)
+        np.testing.assert_array_equal(ma, [128, 128, 128 + dau])
+    assert tinh_zero_point(-nua - 1, 2 * nua) == 1
+
+
 @pytest.mark.parametrize(("nho", "lon", "scale", "z"), [
     (0, 255, 1, 0), (0, 4, 4 / 255, 0), (-128, 127, 1, 128),
     (-255, 0, 1, 255), (2, 8, 8 / 255, 0), (-9, -3, 9 / 255, 255),

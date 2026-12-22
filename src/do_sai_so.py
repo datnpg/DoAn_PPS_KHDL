@@ -54,6 +54,8 @@ def _so_thuc(so: float, ten: str) -> float:
 
 def _can(so: float) -> float | Fraction:
     thuc = _so_thuc(so, "Cận biểu diễn")
+    if isinstance(so, Fraction) and so != thuc:
+        return so
     if isinstance(so, Integral) and int(so) != thuc:
         return Fraction(int(so))
     return thuc

@@ -1,6 +1,7 @@
 """Kiểm thử thống kê hiệu chuẩn bằng đáp số và tiêu chuẩn score độc lập."""
 
 import random
+import sys
 from array import array
 from math import inf, nan, nextafter, pi, sqrt
 
@@ -15,6 +16,15 @@ from src.thong_ke import (
     tinh_ty_le_dat,
     tong_hop_thong_ke,
 )
+
+
+@pytest.mark.parametrize(("day", "ddof"), [
+    ([1e308, -1e308, 1e308, -1e308], 3),
+    ([sys.float_info.max, -sys.float_info.max], 1),
+])
+def test_do_lech_chuan_vuot_mien_float(day: list[float], ddof: int) -> None:
+    with pytest.raises(ValueError, match="vượt miền"):
+        tinh_do_lech_chuan(day, ddof)
 
 
 @pytest.mark.parametrize(("day", "dap_so"), [

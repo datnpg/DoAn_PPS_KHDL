@@ -1,5 +1,6 @@
 """Kiểm chứng DH03 trên tensor giả lập và các giao diện DH01, DH02."""
 
+from fractions import Fraction
 from math import sqrt
 from typing import Any
 
@@ -23,6 +24,15 @@ from src.luong_tu_hoa.uint8_bat_doi_xung import (
     tinh_tham_so_uint8,
 )
 from src.thong_ke import tinh_ty_le_dat
+
+
+def test_can_phan_so_sat_float64() -> None:
+    can = Fraction(1, 3)
+    x = np.array([float(can)])
+    assert tinh_ty_le_cat_bien(x, can, 1) == 1
+    kq = tach_sai_so_luong_tu_hoa(x, x, can, 1)
+    assert kq["gia_tri_cat_bien"].tolist() == [can]
+    assert kq["sai_so_cat_bien"][0] == float(can - Fraction(x.item()))
 
 
 PHEP_DO = (tinh_mae, tinh_mse, tinh_rmse, tinh_sai_so_tuyet_doi_lon_nhat,

@@ -1,5 +1,6 @@
 """Lượng tử hóa affine UINT8 cho activation, dùng MinMax theo tensor."""
 
+from fractions import Fraction
 from math import isfinite
 from numbers import Integral, Real
 
@@ -80,6 +81,9 @@ def tinh_zero_point(gia_tri_min: float, scale: float) -> int:
     """Trả về clip(rint(-min(0, gia_tri_min)/scale), 0, 255)."""
     a = min(0.0, _so_huu_han(gia_tri_min, "gia_tri_min"))
     scale = _scale_duong(scale)
+    if isinstance(gia_tri_min, Integral) and int(gia_tri_min) < 0:
+        ma = round(-int(gia_tri_min) / Fraction(scale))
+        return min(ma, _MA_MAX)
     return int(np.clip(np.rint(-a / scale), 0, _MA_MAX))
 
 
@@ -104,7 +108,19 @@ def luong_tu_hoa_uint8(
     kieu_thuc = np.result_type(tensor.dtype, np.float64)
     # Thương tràn có dấu xác định và luôn bão hòa ở biên UINT8.
     with np.errstate(over="ignore", under="ignore"):
-        ma = np.rint(tensor.astype(kieu_thuc, copy=False) / scale) + z
+        thuong = tensor.astype(kieu_thuc, copy=False) / scale
+        lam_tron = np.asarray(np.rint(thuong))
+    if tensor.dtype.kind in "iu":
+        # Chỉ xét lại các thương có thể bị làm tròn thành nửa bước.
+        nua_buoc = (np.abs(thuong) <= _MA_MAX) & (
+            np.abs(np.modf(thuong)[0]) == 0.5
+        )
+        if np.any(nua_buoc):
+            buoc = Fraction(scale)
+            lam_tron[nua_buoc] = [
+                round(int(v) / buoc) for v in tensor[nua_buoc]
+            ]
+    ma = lam_tron + z
     return np.asarray(np.clip(ma, 0, _MA_MAX), dtype=np.uint8)
 
 
