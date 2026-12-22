@@ -278,6 +278,21 @@ def test_cat_sat_bien_so_nguyen_lon() -> None:
     x = np.array([duoi - 1, duoi, duoi + 1], dtype=np.uint64)
     assert tinh_ty_le_cat_bien(x, duoi, duoi) == 2 / 3
     kq = tach_sai_so_luong_tu_hoa(x, x, duoi, duoi)
+    assert kq["gia_tri_cat_bien"].tolist() == [duoi] * 3
     np.testing.assert_array_equal(kq["sai_so_cat_bien"], [1, 0, -1])
     np.testing.assert_array_equal(kq["sai_so_lam_tron"], [-1, 0, 1])
     assert kq["mse_tong"] == 0
+
+
+@pytest.mark.parametrize(("x", "duoi", "tren", "dap_so"), [
+    ([-2**63, -2**63 + 1], -2**63, 0, [-2**63, -2**63 + 1]),
+    ([0, 2**64 - 1], 0, 2**64 - 1, [0, 2**64 - 1]),
+    ([0, 2**53 + 1], 0.5, 2**54, [0.5, 2**53 + 1]),
+])
+def test_gia_tri_cat_bien_chinh_xac(
+    x: list[int], duoi: float, tren: float, dap_so: list
+) -> None:
+    tensor = np.array(x, dtype=np.int64 if min(x) < 0 else np.uint64)
+    kq = tach_sai_so_luong_tu_hoa(tensor, tensor, duoi, tren)
+    # So sánh các scalar Python để NumPy không ép đáp số sang float64.
+    assert kq["gia_tri_cat_bien"].tolist() == dap_so

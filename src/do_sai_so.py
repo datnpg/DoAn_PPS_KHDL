@@ -187,6 +187,20 @@ def _tuong_tac(ec: np.ndarray, er: np.ndarray) -> float:
     return _so_thuc(2 * tong / ec.size, "Số hạng tương tác")
 
 
+def _gia_tri_cat_bien(xc: np.ndarray, kieu_goc: np.dtype) -> np.ndarray:
+    """Chọn kiểu đầu ra giữ nguyên từng giá trị đã clip."""
+    xc = np.asarray(xc)
+    thuc = np.asarray(xc, dtype=np.float64)
+    if xc.dtype != object or np.array_equal(xc, thuc.astype(object)):
+        return thuc
+    if kieu_goc.kind in "iu":
+        mien = np.iinfo(kieu_goc)
+        if all(v.denominator == 1 and mien.min <= v <= mien.max
+               for v in xc.flat):
+            return xc.astype(kieu_goc)
+    return xc
+
+
 def tach_sai_so_luong_tu_hoa(
     x: np.ndarray, x_hat: np.ndarray, can_duoi: float, can_tren: float
 ) -> dict:
@@ -195,8 +209,11 @@ def tach_sai_so_luong_tu_hoa(
     Phần dư là sai số làm tròn khi x_hat là kết quả Q/DQ đúng miền.
     Cận INT8 là [-127*s, 127*s], cận UINT8 là [-z*s, (255-z)*s].
     Các hiệu và MAE cùng đơn vị x, MSE và số hạng tương tác có đơn vị
-    bình phương. Tỷ lệ cắt biên thuộc [0, 1].
+    bình phương. Tỷ lệ cắt biên thuộc [0, 1]. Giá trị đã clip dùng
+    float64 nếu chính xác, sau đó ưu tiên kiểu nguyên gốc. Trường hợp
+    cần giữ cả phần lẻ và số nguyên lớn dùng mảng object chứa Fraction.
     """
+    x_goc = x
     x, x_hat = _cap(x, x_hat)
     duoi, tren = _mien(can_duoi, can_tren)
     if isinstance(duoi, Fraction) or isinstance(tren, Fraction):
@@ -206,7 +223,7 @@ def tach_sai_so_luong_tu_hoa(
     else:
         xc = np.clip(x, duoi, tren)
     ket_qua = {
-        "gia_tri_cat_bien": np.asarray(xc, dtype=np.float64),
+        "gia_tri_cat_bien": _gia_tri_cat_bien(xc, x_goc.dtype),
         "ty_le_cat_bien": _ty_le_cat(x, duoi, tren),
     }
     for ten, goc, dich in (
