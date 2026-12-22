@@ -12,6 +12,7 @@ if str(ROOT) not in sys.path:
 
 from src.cau_hinh import doc_cau_hinh
 from src.quant_int8 import (
+    luong_tu_trong_so, ma_bam_trong_so, luu_trong_so_int8, doc_trong_so_int8,
     giai_luong_tu_int8, hieu_chuan_int8, luong_tu_int8, tach_sai_so,
 )
 
@@ -84,3 +85,97 @@ def test_du_lieu_loi(config, x):
 def test_ma_loi(config, ma):
     with pytest.raises(ValueError):
         giai_luong_tu_int8(ma, hieu_chuan_int8([1], config))
+
+
+@pytest.fixture
+def mlp():
+    w = [np.array([[-127, 1.25], [2.5, 60]], np.float32),
+         np.array([[254], [-3]], np.float32)]
+    b = [np.array([0.25, -0.5], np.float32), np.array([0.125], np.float32)]
+    return w, b
+
+
+def test_trong_so_tinh_tay(mlp, config):
+    w, b = mlp
+    a, z = luong_tu_trong_so(w, b, config)
+    assert (a.scale, z.scale) == (1, 2)
+    np.testing.assert_array_equal(a.ma, [[-127, 1], [2, 60]])
+    np.testing.assert_array_equal(z.ma, [[127], [-2]])
+    np.testing.assert_array_equal(z.giai_luong_tu(), [[254], [-4]])
+    for i, lop in enumerate((a, z)):
+        assert lop.ma.dtype == np.int8
+        assert lop.giai_luong_tu().dtype == lop.bias.dtype == np.float32
+        assert not np.shares_memory(lop.bias, b[i])
+        np.testing.assert_array_equal(lop.bias, b[i])
+        assert np.max(np.abs(w[i] - lop.giai_luong_tu())) <= lop.scale / 2
+
+
+def test_mlp_dung_chung(config, tmp_path):
+    rng = np.random.default_rng(config["seeds"]["train_seed"])
+    hidden, = config["model"]["hidden_layer_sizes"]
+    w = [rng.standard_normal(shape, dtype=np.float32)
+         for shape in [(64, hidden), (hidden, 10)]]
+    b = [rng.random(m.shape[1], dtype=np.float32) for m in w]
+    goc = luong_tu_trong_so(w, b, config)
+    tep = tmp_path / "models" / "chung.npz"
+    sha = luu_trong_so_int8(tep, goc)
+    assert sha == ma_bam_trong_so(luong_tu_trong_so(w, b, config))
+    int8 = doc_trong_so_int8(tep, sha)
+    uint8 = doc_trong_so_int8(tep, sha)
+    for bo in (int8, uint8):
+        assert len(bo) == 2
+        for a, z in zip(goc, bo):
+            np.testing.assert_array_equal(a.ma, z.ma)
+            np.testing.assert_array_equal(a.bias, z.bias)
+            assert a.scale == z.scale
+            np.testing.assert_array_equal(a.giai_luong_tu(), z.giai_luong_tu())
+    with pytest.raises(ValueError, match="dùng chung"):
+        doc_trong_so_int8(tep, "0" * 64)
+
+
+def test_lop_toan_khong(mlp, config, tmp_path):
+    w, b = mlp
+    w[0].fill(0)
+    tep = tmp_path / "zero.npz"
+    luu_trong_so_int8(tep, luong_tu_trong_so(w, b, config))
+    a, _ = doc_trong_so_int8(tep)
+    assert a.scale == 0
+    np.testing.assert_array_equal(a.giai_luong_tu(), w[0])
+
+
+@pytest.mark.parametrize("key", ["w_0", "s_1", "b_0", "thieu", "ma_cam", "sai_kieu"])
+def test_phat_hien_tep_sai(key, mlp, config, tmp_path):
+    tep = tmp_path / "loi.npz"
+    luu_trong_so_int8(tep, luong_tu_trong_so(*mlp, config))
+    with np.load(tep, allow_pickle=False) as f:
+        data = dict(f)
+    if key == "thieu":
+        del data["w_1"]
+    elif key == "ma_cam":
+        data["w_0"][0, 0] = -128
+    elif key == "sai_kieu":
+        data["s_0"] = np.float32(1)
+    else:
+        data[key].flat[-1] += 1
+    np.savez(tep, **data)
+    with pytest.raises(ValueError):
+        doc_trong_so_int8(tep)
+
+
+@pytest.mark.parametrize("loi", ["rong", "thieu", "dtype", "bias", "nan", "noi_lop"])
+def test_mlp_loi(loi, mlp, config):
+    w, b = mlp
+    if loi == "rong":
+        w, b = [], []
+    elif loi == "thieu":
+        b.pop()
+    elif loi == "dtype":
+        w[0] = w[0].astype(float)
+    elif loi == "bias":
+        b[0] = np.zeros(3, np.float32)
+    elif loi == "nan":
+        b[1][0] = np.nan
+    else:
+        w[1] = w[1][:1]
+    with pytest.raises(ValueError):
+        luong_tu_trong_so(w, b, config)
