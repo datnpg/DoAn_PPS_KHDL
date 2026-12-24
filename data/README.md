@@ -106,3 +106,68 @@ weights_int8 = luong_tu_trong_so(model.coefs_, model.intercepts_, cfg)
 Giữ checkpoint đã thống nhất khi đo từng chế độ. Kết quả logits là
 tệp sinh tự động, không sửa tay. Khi nộp đồ án, lưu checkpoint chung
 để mọi thành viên có đúng cùng trọng số.
+
+## GD04 – Chuyển mô hình sang FP16
+
+Điều kiện: đã có checkpoint FP32 của GD03, giữ nguyên tập Digits và seed.
+Chạy riêng phần FP16 từ gốc dự án:
+
+```bash
+python scripts/run_fp16.py --config config.yaml
+python -m pytest tests/test_fp16.py -q
+```
+
+Script đọc và kiểm tra chữ ký checkpoint GD03; không gọi fit, không
+hiệu chuẩn lại, không học tham số bằng tập test. Nếu checkpoint không
+khớp cấu hình hoặc chưa có, chương trình báo lỗi thay vì huấn luyện lại.
+
+Các tham số của MLP (trọng số và bias) được chuyển sang IEEE binary16:
+1 bit dấu, 5 bit số mũ, 10 bit phần trị lưu (11 bit chính xác bao gồm
+bit ẩn đối với số chuẩn), epsilon (2^{-10}), giá trị hữu hạn lớn nhất
+65504, số dương chuẩn nhỏ nhất (2^{-14}), số dương dưới chuẩn nhỏ nhất
+(2^{-24}). Chuyển đổi FP32 sang FP16 dùng chính sách cắt giá trị hữu
+hạn ra ngoài miền [-65504, 65504], sau đó làm tròn gần nhất, hòa chọn
+chẵn. Đây là bão hòa hữu hạn được chọn có chủ đích, không phải quy tắc
+tràn mặc định sang vô cực của mọi phép ép kiểu IEEE.
+
+Suy luận: đầu vào, trọng số, bias, kết quả mỗi phép nhân ma trận, phép
+cộng bias, ReLU và logits đều là float16. Dùng toán tử NumPy trên CPU;
+không khẳng định bộ tích lũy bên trong matmul dùng 16 bit hay đây là
+tốc độ của phần cứng FP16 gốc. Tràn trong phép tính bị báo lỗi.
+Logits được so với FP32 trước softmax, tính sai số bằng FP64.
+
+Điểm khác giữa hai nguồn sai số cục bộ trên tensor nguồn x:
+- cắt biên: clip(x) - x;
+- làm tròn: FP16(clip(x)) - clip(x).
+
+Dưới chuẩn/underflow thuộc sai số làm tròn. Đo riêng từng tensor
+trọng số, bias và kích hoạt FP32 chuẩn (input, hidden_relu, output_logits).
+Các sai số cục bộ không được cộng trực tiếp thành sai số logits cuối
+vì phép nhân, cộng và ReLU truyền và biến đổi sai số trong mạng.
+
+Tệp sinh tự động (không sử dụng để huấn luyện):
+- paths.checkpoint_fp16 (mặc định results/models/model_fp16.npz):
+  bốn tensor FP16, mã băm nguồn FP32 và mã băm mô hình FP16.
+- paths.reference_logits: logits FP32 theo schema GD03, sinh lại từ
+  chính checkpoint và thứ tự test đang dùng.
+- results/tables/fp16_logits.npz: logits FP16, y_test, idx_test,
+  accuracy, source_model_sha256 và model_sha256.
+- results/tables/fp16_conversion.csv: min/max, số/tỷ lệ phần tử cắt
+  biên, L2, MAE và MSE riêng của hai nguồn lỗi chuyển đổi trên từng tensor.
+- results/tables/fp16_summary.csv: accuracy (tỷ lệ), giảm accuracy
+  (điểm phần trăm), L2 toàn tensor, L2 tương đối, MAE, RMSE, sai số
+  tuyệt đối lớn nhất, tỷ lệ trùng nhãn và số byte của tệp checkpoint
+  NPZ không nén đo bằng stat. Thời gian còn để trống cho GD05;
+  đây là bảng phụ, chưa phải kết quả tích hợp của toàn đồ án.
+
+```python
+from src.cau_hinh import doc_cau_hinh, duong_dan
+from src.mo_hinh import doc_mo_hinh_fp32
+from src.luong_tu_hoa.fp16 import doc_mo_hinh_fp16
+from src.luong_tu_hoa.fp32 import logits_fp32
+
+cfg = doc_cau_hinh()
+model32 = doc_mo_hinh_fp32(duong_dan(cfg, "checkpoint_fp32"))
+model16 = doc_mo_hinh_fp16(duong_dan(cfg, "checkpoint_fp16"), model_fp32=model32)
+# logits_fp32(model32, X_test) và model16.logits(X_test) cùng thứ tự.
+```
