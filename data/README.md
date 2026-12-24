@@ -58,3 +58,51 @@ thư viện, dữ liệu và cấu hình để tái lập thứ tự hàng. Seed
 Chương trình kiểm tra mỗi chỉ số xuất hiện đúng một lần và từ chối ảnh
 giống hệt nhau giữa các tập. Phép chia theo ảnh không bảo đảm tách biệt
 người viết vì load_digits không cung cấp mã người viết cho từng ảnh.
+
+## GD03 – Mô hình đối chứng FP32 cố định
+
+Từ gốc repo, sau GD02:
+
+```bash
+python scripts/train_model.py --config config.yaml
+python -m pytest tests/test_mo_hinh.py -q
+```
+
+Script gọi trực tiếp `chuan_bi_du_lieu(config)` của GD02 để nhận đúng các
+tập tái lập đã đăng ký, không dựa vào một tệp digits.npz có thể đã cũ.
+MLPClassifier của scikit-learn học **chỉ** trên X_train/y_train, kiến trúc
+64 → 64 (ReLU) → 10, dùng Adam, max_iter, train_seed và số luồng theo config.
+Các tham số còn lại dùng mặc định của phiên bản scikit-learn đã ghim;
+không tìm kiến trúc hoặc siêu tham số bằng tập test. Trọng số, bias và
+phép suy luận tham chiếu dùng FP32. Không có softmax ở đầu ra tham chiếu.
+
+Checkpoint mặc định `data/model_fp32.npz` chứa `w_0` (64, 64),
+`b_0` (64,), `w_1` (64, 10), `b_1` (10,), `train_signature`
+(chữ ký dữ liệu train, seed, tham số và phiên bản) và `model_sha256`
+(mã băm tham số). Lần chạy sau đọc lại checkpoint, kiểm tra chữ ký
+và mã băm; nếu thay cấu hình huấn luyện thì chọn một đường dẫn
+checkpoint mới cho thí nghiệm mới. Không tự ghi đè mô hình cũ.
+Mọi chế độ dùng cùng checkpoint, không huấn luyện lại theo chế độ.
+
+`results/tables/fp_reference_logits.npz` chứa logits FP32 (n_test, 10),
+y_test, idx_test, accuracy (tỷ lệ từ 0 đến 1) và model_sha256.
+Thứ tự các hàng khớp chính xác tập test GD02. Cùng phiên bản gói,
+seed và môi trường chạy cho phép tái lập; không cam kết giống từng bit
+giữa BLAS/hệ điều hành khác nhau.
+
+```python
+from src.cau_hinh import doc_cau_hinh, duong_dan
+from src.mo_hinh import doc_mo_hinh_fp32
+from src.quant_int8 import luong_tu_trong_so
+
+cfg = doc_cau_hinh()
+model = doc_mo_hinh_fp32(duong_dan(cfg, "checkpoint_fp32"))
+# Một bộ trọng số INT8 dùng chung cho INT8_sym và UINT8_asym:
+weights_int8 = luong_tu_trong_so(model.coefs_, model.intercepts_, cfg)
+# model.kich_hoat(X_cal) trả input, hidden_relu, output_logits FP32.
+# model.logits(X_test) trả logits trước softmax.
+```
+
+Giữ checkpoint đã thống nhất khi đo từng chế độ. Kết quả logits là
+tệp sinh tự động, không sửa tay. Khi nộp đồ án, lưu checkpoint chung
+để mọi thành viên có đúng cùng trọng số.
