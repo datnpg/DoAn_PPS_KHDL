@@ -54,3 +54,27 @@ Thời gian phụ thuộc CPU và tải máy. Chạy các phương án trên m�
 cùng phiên bản gói; không chạy pytest cùng lúc với benchmark.
 Thời gian chính thức và hình/bảng kết quả chính sẽ lấy từ lần chạy
 cuối trên máy nhóm đã thống nhất, không dùng số liệu chạy thử.
+
+## Nghiệm thu tính tái lập (GD07)
+
+Sau khi cài vào môi trường ảo sạch theo requirements.txt, từ thư mục gốc:
+
+```bash
+python scripts/kiem_tra_tai_lap.py --config config.yaml
+```
+
+Tập lệnh xác minh phiên bản gói trực tiếp, tạo các bản sao mã nguồn và dữ liệu
+trong thư mục tạm, chạy run_all.py hai lần độc lập (mỗi lần tối đa 900 giây)
+và pytest (tối đa 180 giây), không ghi đè kết quả chính đang có. So khớp toàn bộ
+CSV theo đúng thứ tự dòng và tên cột, chỉ bỏ qua các cột chi phí thực đo;
+kiểm tra đủ phương án, người phụ trách và checkpoint không đổi.
+Minh chứng được ghi vào results/logs/gd07_acceptance.json (gồm thời gian,
+số dòng, mã băm nội dung xác định, phiên bản và trạng thái).
+Kiểm thử GD07 cố ý thay L2 bằng L2 bình phương trong bộ nhớ, xác nhận lỗi
+bị bắt, rồi khôi phục hàm đúng.
+
+Nghiệm thu chặn các kết nối và phân giải DNS qua socket Python trong tiến
+trình run_all.py và pytest. Đây không phải tường lửa cấp hệ điều hành;
+để xác nhận ngoại tuyến hoàn toàn, ngắt mạng sau khi cài thư viện rồi chạy.
+Thời gian trong minh chứng GD07 là thời gian nghiệm thu, không thay thế
+benchmark chính thức của nhóm.
