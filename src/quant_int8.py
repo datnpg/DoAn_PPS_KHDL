@@ -17,13 +17,13 @@ import numpy as np
 
 
 def _mang(x):
-    """Chấp nhận tensor thực hữu hạn, có ít nhất một phần tử."""
+    """Chap nhan tensor thuc huu han, co it nhat mot phan tu"""
     a = np.asarray(x)
     if a.dtype.kind not in "iuf" or not a.size:
-        raise ValueError("Cần mảng số thực không rỗng.")
+        raise ValueError("Can mang so thuc khong rong")
     a = a.astype(np.float64, copy=False)
     if not np.isfinite(a).all():
-        raise ValueError("Dữ liệu chứa NaN hoặc vô cực.")
+        raise ValueError("Du lieu chua NaN hoac vo cuc")
     return a
 
 
