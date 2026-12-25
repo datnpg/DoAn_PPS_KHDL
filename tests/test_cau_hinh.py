@@ -40,6 +40,8 @@ def test_config_mac_dinh(config):
     assert config["uncertainty"]["confidence_level"] == 0.95
     assert config["counter_experiment"]["calibration_sizes"] == [16, 32, 64]
     assert config["benchmark_t4"]["timing_repeat_runs"] == 50
+    assert config["quantization"]["backend"] == "qdq_fp32"
+    assert config["benchmark_t4"]["device"] == "cpu"
 
 
 def test_kiem_tra_khong_sua_config(config):
@@ -75,6 +77,7 @@ def test_thieu_muc(config, section):
     ("data", "test_size"), ("model", "max_iter"), ("quantization", "int8_qmin"),
     ("experiment", "n_repeats"), ("uncertainty", "confidence_level"),
     ("counter_experiment", "outlier_count"), ("benchmark_t4", "blas_threads"),
+    ("quantization", "backend"), ("benchmark_t4", "device"),
 ])
 def test_thieu_truong(config, section, key):
     del config[section][key]
@@ -85,6 +88,14 @@ def test_thieu_truong(config, section, key):
 @pytest.mark.parametrize("section,key,value", [
     ("project", "topic_id", "B1"),
     ("project", "owners", {"FP32": "Gia Dat"}),
+    ("quantization", "backend", "integer"),
+    ("quantization", "backend", "numpy_qdq"),
+    ("quantization", "backend", True),
+    ("quantization", "backend", None),
+    ("benchmark_t4", "device", "cuda"),
+    ("benchmark_t4", "device", "CPU"),
+    ("benchmark_t4", "device", 0),
+    ("benchmark_t4", "device", None),
     ("seeds", "split_seed", -1),
     ("seeds", "train_seed", 2**32),
     ("seeds", "calibration_seed", True),
@@ -227,3 +238,38 @@ def test_config_khong_phai_mapping():
 def test_duong_dan_config_khong_phai_mapping():
     with pytest.raises(LoiCauHinh):
         duong_dan(None, "main_csv")
+
+
+@pytest.mark.parametrize("key", ["calibration_sizes_N", "inference_sizes_M"])
+@pytest.mark.parametrize("sizes", [[], [8], [8, 16], [8, 16, 32]])
+def test_benchmark_phai_du_bon_kich_co(config, key, sizes):
+    config["benchmark_t4"][key] = sizes
+    with pytest.raises(LoiCauHinh, match=fr"benchmark_t4\.{key}.*4 kích cỡ"):
+        kiem_tra_cau_hinh(config)
+
+
+def test_benchmark_bon_kich_co_hop_le(config):
+    config["benchmark_t4"]["calibration_sizes_N"] = [8, 16, 32, 64]
+    config["benchmark_t4"]["inference_sizes_M"] = [50, 100, 200, 400]
+    assert kiem_tra_cau_hinh(config) is config
+
+
+def test_chu_so_huu_phuong_an_thua(config):
+    config["project"]["owners"]["INT4"] = "Nguoi khac"
+    with pytest.raises(LoiCauHinh, match="project.owners"):
+        kiem_tra_cau_hinh(config)
+
+
+@pytest.mark.parametrize("key,path", [
+    ("processed_dir", "data/raw/processed"),
+    ("logs_dir", "results/tables/logs"),
+    ("models_dir", "results/figures/models"),
+    ("checkpoint_fp32", "data/processed/digits.npz"),
+    ("main_csv", "results/output.csv"),
+])
+def test_loi_xung_dot_duong_dan(config, key, path):
+    config["paths"][key] = path
+    if key == "main_csv":
+        config["paths"]["logs_dir"] = path + "/logs"
+    with pytest.raises(LoiCauHinh, match="paths"):
+        kiem_tra_cau_hinh(config)

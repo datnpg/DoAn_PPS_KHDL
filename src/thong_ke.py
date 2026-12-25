@@ -285,7 +285,9 @@ def tong_hop_theo_n(cac_luot: Iterable[Mapping], config: dict) -> list[dict]:
     c = config["uncertainty"]["confidence_level"]
     nhom = defaultdict(dict)
     for dong in cac_luot:
-        if dong.get("phuong_an") in ("FP32", "FP16"):
+        # GD06: timing thuần không phải lượt rút mẫu, không tham gia Wilson.
+        if (dong.get("phuong_an") in ("FP32", "FP16")
+                or dong.get("experiment_type") == "benchmark"):
             continue
         d = chuan_hoa_luot(dong)
         luot = nhom[tuple(d[k] for k in KHOA_NHOM)]

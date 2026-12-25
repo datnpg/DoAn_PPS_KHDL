@@ -12,6 +12,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 MODES = ("FP32", "FP16", "INT8_sym", "UINT8_asym")
 DIGITS_SIZE = 1797
+# Chỉ khai báo backend đã được cả INT8 và UINT8 hỗ trợ trong run_all.
+BACKEND_8_BIT = "qdq_fp32"
+BENCHMARK_DEVICE = "cpu"
 
 
 class LoiCauHinh(ValueError):
@@ -89,7 +92,7 @@ def _exact(value: Any, expected: Any, field: str) -> None:
 def _sizes(value: Any, field: str, *, maximum: int | None = None,
            min_length: int = 2, multiple: int = 1) -> list[int]:
     if not isinstance(value, list) or len(value) < min_length:
-        _fail(field, f"phải là danh sách có ít nhất {min_length} cỡ")
+        _fail(field, f"phải là danh sách có ít nhất {min_length} kích cỡ")
     for n in value:
         _integer(n, field, maximum=maximum)
         if n % multiple != 0:
@@ -135,6 +138,22 @@ def _validate_paths(paths: dict) -> None:
         _fail("paths.data_dir/results_dir", "dữ liệu đầu vào và kết quả phải tách biệt")
     if len(set(parsed.values())) != len(parsed):
         _fail("paths", "các đường dẫn bắt buộc phải khác nhau")
+    # Tệp không thể đồng thời là thư mục cha của một đường dẫn khác.
+    file_keys = ("checkpoint_fp32", "checkpoint_fp16", "reference_logits", "main_csv")
+    for key in file_keys:
+        for other, path in parsed.items():
+            if other != key and path.is_relative_to(parsed[key]):
+                _fail(f"paths.{key}", f"tệp không được là thư mục cha của paths.{other}")
+    # Tách các khu vực dữ liệu thô, đã xử lý và các loại sản phẩm đầu ra.
+    for siblings in (("raw_dir", "processed_dir"),
+                     ("tables_dir", "figures_dir", "logs_dir", "models_dir")):
+        for i, left in enumerate(siblings):
+            for right in siblings[i + 1:]:
+                if (parsed[left].is_relative_to(parsed[right])
+                        or parsed[right].is_relative_to(parsed[left])):
+                    _fail(f"paths.{left}/{right}", "hai thư mục phải tách biệt")
+    if parsed["checkpoint_fp32"] == parsed["processed_dir"] / "digits.npz":
+        _fail("paths.checkpoint_fp32", "không được trùng tệp dữ liệu digits.npz")
     for key, suffix in (("checkpoint_fp32", ".npz"), ("checkpoint_fp16", ".npz"),
                         ("reference_logits", ".npz"), ("main_csv", ".csv")):
         if parsed[key].suffix.lower() != suffix:
@@ -162,6 +181,8 @@ def kiem_tra_cau_hinh(config: dict) -> dict:
     owners = _mapping(read("project", "owners"), "project.owners")
     for mode in MODES:
         _string(_get(owners, mode, "project.owners"), f"project.owners.{mode}")
+    if set(owners) != set(MODES):
+        _fail("project.owners", "chỉ khai báo đúng bốn phương án của đề tài")
 
     _validate_paths(groups["paths"])
     # sklearn sử dụng seed uint32; seed 0 hợp lệ.
@@ -195,6 +216,8 @@ def kiem_tra_cau_hinh(config: dict) -> dict:
     _integer(read(m, "max_iter"), "model.max_iter")
 
     q = "quantization"
+    # Đây là ràng buộc với backend đang hiện thực, không phải bộ chọn runtime.
+    _exact(read(q, "backend"), BACKEND_8_BIT, f"{q}.backend")
     for key, expected in (
         ("weight_mode", "int8_symmetric_per_tensor"), ("int8_qmin", -127),
         ("int8_qmax", 127), ("uint8_qmin", 0), ("uint8_qmax", 255),
@@ -240,8 +263,10 @@ def kiem_tra_cau_hinh(config: dict) -> dict:
     _integer(read(c, "n_repeats"), f"{c}.n_repeats", 2)
 
     b = "benchmark_t4"
-    _sizes(read(b, "calibration_sizes_N"), f"{b}.calibration_sizes_N", maximum=cal)
-    _sizes(read(b, "inference_sizes_M"), f"{b}.inference_sizes_M")
+    _exact(read(b, "device"), BENCHMARK_DEVICE, f"{b}.device")
+    _sizes(read(b, "calibration_sizes_N"), f"{b}.calibration_sizes_N",
+           maximum=cal, min_length=4)
+    _sizes(read(b, "inference_sizes_M"), f"{b}.inference_sizes_M", min_length=4)
     _integer(read(b, "blas_threads"), f"{b}.blas_threads")
     _integer(read(b, "timing_warmup_runs"), f"{b}.timing_warmup_runs", 0)
     _integer(read(b, "timing_repeat_runs"), f"{b}.timing_repeat_runs", 2)
