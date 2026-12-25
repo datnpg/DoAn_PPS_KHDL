@@ -7,7 +7,7 @@ import numpy as np
 from sklearn.datasets import load_digits
 from sklearn.model_selection import train_test_split
 
-from .cau_hinh import duong_dan, kiem_tra_cau_hinh
+from .cau_hinh import ROOT, duong_dan, kiem_tra_cau_hinh
 
 
 def chuan_bi_du_lieu(config: dict) -> dict[str, np.ndarray]:
@@ -52,10 +52,10 @@ def chuan_bi_du_lieu(config: dict) -> dict[str, np.ndarray]:
     return result
 
 
-def luu_du_lieu(config: dict) -> Path:
+def luu_du_lieu(config: dict, *, root: str | Path = ROOT) -> Path:
     """Tạo lại tệp dùng chung, chỉ thay bản cũ khi ghi thành công."""
     arrays = chuan_bi_du_lieu(config)
-    folder = duong_dan(config, "processed_dir")
+    folder = duong_dan(config, "processed_dir", root=root)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / "digits.npz"
     with NamedTemporaryFile(dir=folder, delete=False) as stream:
