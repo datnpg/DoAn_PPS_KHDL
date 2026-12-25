@@ -5,7 +5,9 @@ from typing import Any
 import numpy as np
 import pytest
 
+from src.cau_hinh import doc_cau_hinh
 from src.luong_tu_hoa.uint8_bat_doi_xung import (
+    hieu_chuan_uint8,
     giai_luong_tu_hoa_uint8,
     luong_tu_hoa_uint8,
     tinh_scale,
@@ -194,3 +196,54 @@ def test_ma_giai_luong_tu_sai(ma: np.ndarray) -> None:
 def test_giai_luong_tu_vuot_float64() -> None:
     with pytest.raises(ValueError, match="float64"):
         giai_luong_tu_hoa_uint8(np.array([0], np.uint8), np.finfo("d").max, 2)
+
+
+def test_hieu_chuan_rieng_va_khoa_mien():
+    cfg = doc_cau_hinh()
+    x = {"input": np.array([[-1], [0], [2]]),
+         "hidden_relu": np.array([[0], [1], [2]]),
+         "output_logits": np.array([[-1.25], [8], [253.75]])}
+    goc = {k: v.copy() for k, v in x.items()}
+    mien = hieu_chuan_uint8(x, cfg, kich_thuoc=(1, 1, 1))
+    assert mien == hieu_chuan_uint8(x, cfg, kich_thuoc=(1, 1, 1))
+    a, h, y = mien.values()
+    assert (a.scale, a.zero_point) == (3 / 255, 85)
+    assert (h.scale, h.zero_point) == (2 / 255, 0)
+    assert (y.nho_nhat, y.lon_nhat) == (-1.25, 253.75)
+    assert (y.can_duoi, y.can_tren) == (-1, 254)
+    for ten, m in mien.items():
+        np.testing.assert_array_equal(x[ten], goc[ten])
+        moi = np.array([-500., 0, 0.123, 500.])
+        q = luong_tu_hoa_uint8(moi, m.scale, m.zero_point)
+        dq = giai_luong_tu_hoa_uint8(q, m.scale, m.zero_point)
+        np.testing.assert_array_equal(dq[[0, 1, 3]], [m.can_duoi, 0, m.can_tren])
+        assert abs(dq[2] - moi[2]) <= m.scale / 2 + np.finfo(float).eps
+    with pytest.raises(TypeError):
+        mien["input"] = h
+    with pytest.raises(AttributeError):
+        y.scale = 1.
+
+
+def test_hieu_chuan_hang_so():
+    x = {"input": np.zeros((2, 64)), "hidden_relu": np.full((2, 64), 3),
+         "output_logits": np.full((2, 10), -4)}
+    a, h, y = hieu_chuan_uint8(x, doc_cau_hinh()).values()
+    assert (a.nho_nhat, a.lon_nhat, a.scale, a.zero_point) == (0, 0, 1, 0)
+    assert (a.can_duoi, a.can_tren) == (0, 255)
+    assert (h.scale, h.zero_point) == (3 / 255, 0)
+    assert (y.scale, y.zero_point) == (4 / 255, 255)
+
+
+@pytest.mark.parametrize("loi", [
+    np.ones((1, 64)), np.ones((2, 63)), np.ones(64), np.empty((0, 64)),
+    np.full((2, 64), -1), np.full((2, 64), np.nan), np.full((2, 64), np.inf),
+    np.ones((2, 64), complex), None, "thua",
+])
+def test_hieu_chuan_tu_choi_du_lieu_sai(loi):
+    x = {"input": np.ones((2, 64)), "output_logits": np.ones((2, 10))}
+    if isinstance(loi, str):
+        x.update(hidden_relu=x["input"], thua=x["input"])
+    elif loi is not None:
+        x["hidden_relu"] = loi
+    with pytest.raises(ValueError):
+        hieu_chuan_uint8(x, doc_cau_hinh())

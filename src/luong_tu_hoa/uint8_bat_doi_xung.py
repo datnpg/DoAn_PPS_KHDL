@@ -1,6 +1,9 @@
 """Lượng tử hóa affine UINT8 cho activation, dùng MinMax theo tensor."""
 
+from collections.abc import Mapping
+from dataclasses import dataclass
 from fractions import Fraction
+from types import MappingProxyType
 from math import isfinite
 from numbers import Integral, Real
 
@@ -146,3 +149,50 @@ def giai_luong_tu_hoa_uint8(
     except FloatingPointError as loi:
         raise ValueError("Giá trị giải lượng tử vượt miền float64.") from loi
     return np.asarray(khoi_phuc)
+
+
+_VI_TRI = ("input", "hidden_relu", "output_logits")
+
+
+@dataclass(frozen=True)
+class MienUINT8:
+    """Cực trị quan sát và lưới affine cố định, cùng đơn vị với kích hoạt."""
+
+    nho_nhat: float
+    lon_nhat: float
+    scale: float
+    zero_point: int
+    can_duoi: float
+    can_tren: float
+    so_cot: int
+
+
+def hieu_chuan_uint8(
+    kich_hoat: Mapping[str, np.ndarray], config: dict, *,
+    kich_thuoc: tuple[int, int, int] = (64, 64, 10),
+) -> Mapping[str, MienUINT8]:
+    """Khóa MinMax theo tensor thực (N, d) của một lần rút, scale float64.
+
+    Mặc định dùng ba chiều của GD03. Báo ValueError nếu sai khóa, shape,
+    giá trị không hữu hạn, ReLU âm hoặc cận biểu diễn tràn.
+    """
+    ten_lop = config["quantization"]["quantize_layers"]
+    if (tuple(ten_lop) != _VI_TRI or not isinstance(kich_hoat, Mapping)
+            or set(kich_hoat) != set(ten_lop)):
+        raise ValueError("Cần đúng ba tensor của quantize_layers.")
+    mien = {}
+    so_hang = None
+    for ten, d in zip(ten_lop, kich_thuoc, strict=True):
+        x = _tensor_so(kich_hoat[ten])
+        if x.ndim != 2 or x.shape[1] != d or so_hang not in (None, len(x)):
+            raise ValueError(f"Sai kích thước tensor {ten}.")
+        so_hang = len(x)
+        a, b = float(x.min()), float(x.max())
+        if ten == "hidden_relu" and a < 0:
+            raise ValueError("Kích hoạt sau ReLU phải không âm.")
+        s, z = tinh_tham_so_uint8(x)
+        duoi, tren = -z * s, (_MA_MAX - z) * s
+        if not isfinite(duoi) or not isfinite(tren):
+            raise ValueError("Cận biểu diễn vượt miền float64.")
+        mien[ten] = MienUINT8(a, b, s, z, duoi, tren, d)
+    return MappingProxyType(mien)
