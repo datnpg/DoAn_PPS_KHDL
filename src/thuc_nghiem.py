@@ -14,7 +14,7 @@ def danh_gia_int8(model : MoHinhFP32, x_test : np.ndarray,
     Tham so:
         model : MoHinhFP32. mo hinh FP32 da huan luyen
         x_test : np.ndarray. Du lieu anh kiem thu
-        y_test : np.ndarraym. Nhan thuc te cua anh kiem thu
+        y_test : np.ndarray. Nhan thuc te cua anh kiem thu
         cac_lop : tuple[LopINT8, ...]. Cac lop da luong tu hoa INT8
         mien : dict[str, MienINT8]. Mien hieu chuan cua tung lop
         
@@ -33,6 +33,6 @@ def danh_gia_int8(model : MoHinhFP32, x_test : np.ndarray,
         bien = mien[ten].bien
         sai_so_tung_lop[ten] = tach_sai_so_luong_tu_hoa(truoc, sau, -bien, bien)
     ket_qua["sai_so_tung_lop"] = sai_so_tung_lop
-    
+
     return ket_qua
 
