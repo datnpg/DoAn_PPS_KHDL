@@ -5,9 +5,15 @@ import sys
 from array import array
 from math import inf, nan, nextafter, pi, sqrt
 
+import numpy as np
 import pytest
+from scipy.stats import binomtest
+
+from src.cau_hinh import doc_cau_hinh
 
 from src.thong_ke import (
+    bang_quyet_dinh,
+    tong_hop_theo_n,
     khoang_tin_cay_wilson,
     mo_phong_do_bao_phu_wilson,
     tim_co_mau_toi_thieu,
@@ -198,3 +204,94 @@ def test_bao_phu_tai_bien(p: int) -> None:
 def test_tham_so_mo_phong_sai(p, n, so_lan, c, seed) -> None:
     with pytest.raises(ValueError):
         mo_phong_do_bao_phu_wilson(p, n, so_lan, c, seed)
+
+
+def _luot(k, n=200, **kwargs):
+    return [dict({"phuong_an": "UINT8_asym", "sampling_strategy": "random",
+                  "calibration_size": 16, "repeat_id": i, "sai_so": i / n,
+                  "acc_drop_pp": 0 if i < k else .5}, **kwargs) for i in range(n)]
+
+
+@pytest.mark.parametrize("k,n,dat", [
+    (0, 200, False), (196, 200, False), (197, 200, True),
+    (200, 200, True), (99, 100, False), (100, 100, True),
+])
+def test_quyet_dinh_wilson_scipy(k, n, dat):
+    cfg = doc_cau_hinh()
+    loai = "main" if n == 200 else "counter"
+    tk, = tong_hop_theo_n(_luot(k, n, experiment_type=loai), cfg)
+    ref = binomtest(k, n).proportion_ci(confidence_level=.95, method="wilson")
+    assert (tk["ci_lower"], tk["ci_upper"]) == pytest.approx(tuple(ref), abs=1e-14)
+    assert (tk["so_lan_dat"], tk["tong_so_lan"]) == (k, n)
+    assert tk["ty_le_dat"] == k / n
+    assert tk["trang_thai"] == ("dat" if dat else "khong_dat")
+    assert tk["l2_trung_binh"] == pytest.approx((n - 1) / (2 * n))
+
+
+def test_nguong_pp_nghiem_ngat_va_doi_cau_hinh():
+    cfg = doc_cau_hinh()
+    cfg["experiment"].update(n_repeats=4, target_pass_rate=.1)
+    ds = _luot(0, 4)
+    ds[0].update(accuracy_fp32=np.float32(.95), accuracy=np.float32(.945))
+    ds[1]["acc_drop_pp"] = nextafter(.5, 0)
+    ds[2]["acc_drop_pp"] = nextafter(.5, 1)
+    ds[3].pop("acc_drop_pp")
+    ds[3].update(accuracy_fp32=.92, accuracy=.93)
+    tk, = tong_hop_theo_n(ds, cfg)
+    assert tk["so_lan_dat"] == 2
+    assert tk["trung_binh"] == pytest.approx(.125)
+    assert tk["do_lech_chuan"] == pytest.approx(.75)
+    assert tk["trang_thai"] == "dat"
+    cfg["experiment"].update(acc_drop_threshold_pp=.6, target_pass_rate=.5)
+    cfg["uncertainty"]["confidence_level"] = .9
+    tk, = tong_hop_theo_n(ds, cfg)
+    assert tk["so_lan_dat"] == 4
+    assert tk["ci_lower"] == pytest.approx(binomtest(4, 4).proportion_ci(.9, method="wilson").low)
+    cfg["experiment"]["target_pass_rate"] = tk["ci_lower"]
+    assert tong_hop_theo_n(ds, cfg)[0]["trang_thai"] == "dat"
+
+
+def test_nhom_doc_lap_thieu_trung_va_thu_tu():
+    cfg = doc_cau_hinh()
+    ds = _luot(1, 1) + _luot(3, 3, backend="integer") + _luot(1, 2, scenario="dark")
+    ds += _luot(2, 2, sampling_strategy="stratified_brightness")
+    ds += _luot(100, 100, experiment_type="counter")
+    ds += [{"phuong_an": "FP32"}, {"phuong_an": "FP16"}]
+    bang = tong_hop_theo_n(ds, cfg)
+    assert bang == tong_hop_theo_n(reversed(ds), cfg)
+    assert sorted(d["tong_so_lan"] for d in bang) == [1, 2, 2, 3, 100]
+    assert sum(d["trang_thai"] == "thieu_du_lieu" for d in bang) == 4
+    assert next(d for d in bang if d["tong_so_lan"] == 1)["do_lech_chuan"] is None
+    with pytest.raises(ValueError, match="Trùng"):
+        tong_hop_theo_n(ds + [ds[0]], cfg)
+
+
+@pytest.mark.parametrize("sai", [
+    {"accuracy": 95}, {"accuracy_fp32": -1}, {"acc_drop_pp": nan},
+    {"sai_so": inf}, {"sai_so": -1}, {"acc_drop_pp": -101}, {"repeat_id": 201},
+    {"repeat_id": True}, {"calibration_size": 0}, {"kich_co": 397},
+    {"accuracy_fp32": .9, "accuracy": .7, "acc_drop_pp": .2},
+    {"experiment_type": "khac"}, {"acc_drop_pp": None},
+])
+def test_luot_sai_don_vi_va_khoa(sai):
+    with pytest.raises(ValueError):
+        tong_hop_theo_n(_luot(1, 1, **sai), doc_cau_hinh())
+
+
+def test_bang_quyet_dinh_ba_co_va_dong_hang():
+    cfg = doc_cau_hinh()
+    ds = []
+    for n, k1, k2 in [(4, 196, 195), (8, 196, 197), (16, 197, 198)]:
+        ds.extend(_luot(k1, calibration_size=n, phuong_an="INT8_sym"))
+        ds.extend(_luot(k2, calibration_size=n))
+    bang = bang_quyet_dinh(tong_hop_theo_n(ds, cfg))
+    assert len(bang) == 6
+    assert [d["lua_chon"] for d in bang] == ["", "", "", "UINT8_asym", "INT8_sym", "UINT8_asym"]
+    assert [d["dong_hang"] for d in bang] == [False] * 4 + [True] * 2
+    for d in bang:
+        assert d["tong_so_lan"] == 200 and d["l2_trung_binh"] > 0
+        assert d["ci_lower"] <= d["ty_le_dat"] <= d["ci_upper"]
+        assert str(d["calibration_size"]) in d["dac_tinh"]
+    mot, = bang_quyet_dinh(tong_hop_theo_n(ds[:3], cfg))
+    assert mot["thieu_phuong_an"] == "INT8_sym, UINT8_asym"
+    assert not mot["lua_chon"]

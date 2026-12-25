@@ -1,10 +1,13 @@
 """Thống kê các lần hiệu chuẩn và định lượng bất định của tỷ lệ đạt."""
 
-from collections.abc import Mapping, Sequence
+from collections import defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from math import isfinite, pi, sqrt
 from numbers import Integral, Real
 from random import Random
 from statistics import NormalDist, mean, pstdev, stdev
+
+from .do_sai_so import tinh_do_giam_accuracy
 
 
 def _so_thuc(gia_tri: float, ten: str) -> float:
@@ -215,3 +218,139 @@ def mo_phong_do_bao_phu_wilson(
         if duoi <= p <= tren:
             so_khoang_chua_p += 1
     return so_khoang_chua_p / so_thi_nghiem
+
+
+PHUONG_AN_8_BIT = ("INT8_sym", "UINT8_asym")
+DIEU_KIEN = ("experiment_type", "scenario", "sampling_strategy", "backend")
+KHOA_NHOM = (*DIEU_KIEN, "calibration_size", "phuong_an")
+
+
+def _doc_so(x, ten, *, nguyen=False):
+    # DictReader trả chuỗi. Không ép số thực thành số nguyên bằng cắt cụt.
+    if isinstance(x, str):
+        x = int(x) if nguyen else float(x)
+    return _so_nguyen(x, ten) if nguyen else _so_thuc(x, ten)
+
+
+def chuan_hoa_luot(dong: Mapping) -> dict:
+    """Sao chép một lượt 8 bit, kể cả từ CSV, chuẩn hóa N, repeat_id và pp.
+
+    Accuracy là tỷ lệ. Cần acc_drop_pp hoặc cặp accuracy_fp32, accuracy.
+    Báo ValueError khi sai đơn vị, khóa nhóm hay số đo không hữu hạn.
+    """
+    d = dict(dong)
+    d.setdefault("experiment_type", "main")
+    d.setdefault("scenario", "normal")
+    d.setdefault("backend", "unspecified")
+    if d.get("phuong_an") not in PHUONG_AN_8_BIT or d["experiment_type"] not in ("main", "counter"):
+        raise ValueError("Sai phương án 8 bit hoặc loại thí nghiệm.")
+    for k in DIEU_KIEN:
+        if not isinstance(d.get(k), str) or not d[k].strip():
+            raise ValueError(f"Thiếu {k}.")
+    n = _doc_so(d.get("calibration_size"), "calibration_size", nguyen=True)
+    r = _doc_so(d.get("repeat_id"), "repeat_id", nguyen=True)
+    if n <= 0 or r < 0 or (d.get("kich_co") not in (None, "")
+                          and _doc_so(d["kich_co"], "kich_co", nguyen=True) != n):
+        raise ValueError("N hoặc repeat_id không hợp lệ.")
+    d.update(kich_co=n, calibration_size=n, repeat_id=r)
+    for k in ("accuracy", "accuracy_fp32", "acc_drop_pp", "sai_so"):
+        if d.get(k) not in (None, ""):
+            gia_tri = _doc_so(d[k], k)
+            # Giữ cách viết thập phân của scalar NumPy như DH03 và CSV.
+            d[k] = float(str(d[k])) if k.startswith("accuracy") else gia_tri
+            if k.startswith("accuracy"):
+                _xac_suat(d[k], k)
+    if d.get("accuracy_fp32") not in (None, "") and d.get("accuracy") not in (None, ""):
+        pp = tinh_do_giam_accuracy(d["accuracy_fp32"], d["accuracy"])
+        if d.get("acc_drop_pp") not in (None, "", pp):
+            raise ValueError("acc_drop_pp không khớp cặp accuracy.")
+        d["acc_drop_pp"] = pp
+    if d.get("acc_drop_pp") in (None, "") or abs(d["acc_drop_pp"]) > 100:
+        raise ValueError("Cần acc_drop_pp trong [-100, 100] điểm phần trăm.")
+    if d.get("sai_so") not in (None, "") and d["sai_so"] < 0:
+        raise ValueError("L2 không được âm.")
+    return d
+
+
+def tong_hop_theo_n(cac_luot: Iterable[Mapping], config: dict) -> list[dict]:
+    """Tổng hợp từng cấu hình 8 bit trên mô hình và tập dữ liệu cố định.
+
+    Wilson hai phía cho tỷ lệ đạt của từng cấu hình, không đồng thời.
+    Trung bình và độ lệch chuẩn mẫu theo pp, L2 theo đơn vị logits.
+    Thiếu lượt trả thieu_du_lieu, trùng ID hoặc thừa lượt gây ValueError.
+    """
+    e = config["experiment"]
+    muc_tieu = _xac_suat(e["target_pass_rate"], "target_pass_rate")
+    nguong = e["acc_drop_threshold_pp"]
+    c = config["uncertainty"]["confidence_level"]
+    nhom = defaultdict(dict)
+    for dong in cac_luot:
+        if dong.get("phuong_an") in ("FP32", "FP16"):
+            continue
+        d = chuan_hoa_luot(dong)
+        luot = nhom[tuple(d[k] for k in KHOA_NHOM)]
+        if d["repeat_id"] in luot:
+            raise ValueError("Trùng repeat_id trong cùng nhóm.")
+        luot[d["repeat_id"]] = d
+
+    bang = []
+    for khoa, luot in sorted(nhom.items()):
+        dong = dict(zip(KHOA_NHOM, khoa))
+        cfg = e if dong["experiment_type"] == "main" else config["counter_experiment"]
+        can = _so_nguyen_duong(cfg["n_repeats"], "n_repeats")
+        # Chấp nhận đánh số từ 0 hoặc 1, không trộn cả hai.
+        if max(luot) > can or (0 in luot and can in luot):
+            raise ValueError("repeat_id vượt số lượt kỳ vọng.")
+        day = [d["acc_drop_pp"] for d in luot.values()]
+        if len(day) >= 2:
+            tk = tong_hop_thong_ke(day, nguong, c)
+        else:
+            k = _dem_lan_dat(day, nguong)
+            duoi, tren = khoang_tin_cay_wilson(k, 1, c)
+            tk = dict(tong_so_lan=1, so_lan_dat=k, trung_binh=day[0], do_lech_chuan=None,
+                      ty_le_dat=float(k), ci_lower=duoi, ci_upper=tren)
+        if len(day) < can:
+            trang_thai = "thieu_du_lieu"
+        elif tk["ci_lower"] >= muc_tieu:
+            trang_thai = "dat"
+        else:
+            trang_thai = "khong_dat"
+        l2 = [d.get("sai_so") for d in luot.values()]
+        dong.update(tk, so_lan_can=can, trang_thai=trang_thai,
+                    acc_drop_threshold_pp=nguong, target_pass_rate=muc_tieu,
+                    confidence_level=c, l2_trung_binh=None if any(
+                        x in (None, "") for x in l2) else mean(l2))
+        for k in ("source_model_sha256", "weights_sha256", "test_sha256"):
+            gia_tri = {d.get(k, "") for d in luot.values()}
+            if len(gia_tri) > 1:
+                raise ValueError(f"Khác {k} trong cùng cấu hình.")
+            dong[k] = gia_tri.pop()
+        bang.append(dong)
+    return bang
+
+
+def bang_quyet_dinh(thong_ke: Iterable[Mapping]) -> list[dict]:
+    """Mỗi dòng giữ N (ảnh), lựa chọn đủ bằng chứng và khóa nhóm DH06.
+
+    Chỉ xét chung các dòng cùng điều kiện và dữ liệu. Giữ mọi phương án
+    đạt, không xếp hạng theo L2. Khóa phương án trùng gây ValueError.
+    """
+    nhom = defaultdict(dict)
+    for d in thong_ke:
+        khoa = tuple(d[k] for k in (*DIEU_KIEN, "calibration_size", "source_model_sha256",
+                                     "weights_sha256", "test_sha256", "confidence_level",
+                                     "target_pass_rate", "acc_drop_threshold_pp"))
+        if d["phuong_an"] in nhom[khoa]:
+            raise ValueError("Trùng phương án trong bảng quyết định.")
+        nhom[khoa][d["phuong_an"]] = d
+    bang = []
+    for _, cac_pa in sorted(nhom.items()):
+        dat = [pa for pa in sorted(cac_pa) if cac_pa[pa]["trang_thai"] == "dat"]
+        thieu = [pa for pa in PHUONG_AN_8_BIT if pa not in cac_pa
+                 or cac_pa[pa]["trang_thai"] == "thieu_du_lieu"]
+        for pa, d in sorted(cac_pa.items()):
+            bang.append({"dac_tinh": f"N={d['calibration_size']} ảnh",
+                         "lua_chon": pa if pa in dat else "",
+                         "dong_hang": pa in dat and len(dat) > 1,
+                         "thieu_phuong_an": ", ".join(thieu), **d})
+    return bang

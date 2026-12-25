@@ -5,7 +5,13 @@ from typing import Any
 import numpy as np
 import pytest
 
+from src.cau_hinh import doc_cau_hinh
+from src.quant_int8 import LopINT8, luong_tu_trong_so, ma_bam_trong_so
 from src.luong_tu_hoa.uint8_bat_doi_xung import (
+    _tich_luy,
+    hieu_chuan_uint8,
+    suy_luan_uint8,
+    tinh_lop_uint8,
     giai_luong_tu_hoa_uint8,
     luong_tu_hoa_uint8,
     tinh_scale,
@@ -194,3 +200,162 @@ def test_ma_giai_luong_tu_sai(ma: np.ndarray) -> None:
 def test_giai_luong_tu_vuot_float64() -> None:
     with pytest.raises(ValueError, match="float64"):
         giai_luong_tu_hoa_uint8(np.array([0], np.uint8), np.finfo("d").max, 2)
+
+
+def test_hieu_chuan_rieng_va_khoa_mien():
+    cfg = doc_cau_hinh()
+    x = {"input": np.array([[-1], [0], [2]]),
+         "hidden_relu": np.array([[0], [1], [2]]),
+         "output_logits": np.array([[-1.25], [8], [253.75]])}
+    goc = {k: v.copy() for k, v in x.items()}
+    mien = hieu_chuan_uint8(x, cfg, kich_thuoc=(1, 1, 1))
+    assert mien == hieu_chuan_uint8(x, cfg, kich_thuoc=(1, 1, 1))
+    a, h, y = mien.values()
+    assert (a.scale, a.zero_point) == (3 / 255, 85)
+    assert (h.scale, h.zero_point) == (2 / 255, 0)
+    assert (y.nho_nhat, y.lon_nhat) == (-1.25, 253.75)
+    assert (y.can_duoi, y.can_tren) == (-1, 254)
+    for ten, m in mien.items():
+        np.testing.assert_array_equal(x[ten], goc[ten])
+        moi = np.array([-500., 0, 0.123, 500.])
+        q = luong_tu_hoa_uint8(moi, m.scale, m.zero_point)
+        dq = giai_luong_tu_hoa_uint8(q, m.scale, m.zero_point)
+        np.testing.assert_array_equal(dq[[0, 1, 3]], [m.can_duoi, 0, m.can_tren])
+        assert abs(dq[2] - moi[2]) <= m.scale / 2 + np.finfo(float).eps
+    with pytest.raises(TypeError):
+        mien["input"] = h
+    with pytest.raises(AttributeError):
+        y.scale = 1.
+
+
+def test_hieu_chuan_hang_so():
+    x = {"input": np.zeros((2, 64)), "hidden_relu": np.full((2, 64), 3),
+         "output_logits": np.full((2, 10), -4)}
+    a, h, y = hieu_chuan_uint8(x, doc_cau_hinh()).values()
+    assert (a.nho_nhat, a.lon_nhat, a.scale, a.zero_point) == (0, 0, 1, 0)
+    assert (a.can_duoi, a.can_tren) == (0, 255)
+    assert (h.scale, h.zero_point) == (3 / 255, 0)
+    assert (y.scale, y.zero_point) == (4 / 255, 255)
+
+
+@pytest.mark.parametrize("loi", [
+    np.ones((1, 64)), np.ones((2, 63)), np.ones(64), np.empty((0, 64)),
+    np.full((2, 64), -1), np.full((2, 64), np.nan), np.full((2, 64), np.inf),
+    np.ones((2, 64), complex), None, "thua",
+])
+def test_hieu_chuan_tu_choi_du_lieu_sai(loi):
+    x = {"input": np.ones((2, 64)), "output_logits": np.ones((2, 10))}
+    if isinstance(loi, str):
+        x.update(hidden_relu=x["input"], thua=x["input"])
+    elif loi is not None:
+        x["hidden_relu"] = loi
+    with pytest.raises(ValueError):
+        hieu_chuan_uint8(x, doc_cau_hinh())
+
+
+def _lop_dau(bias=3.):
+    return LopINT8(np.array([[127, -127], [3, -4], [-5, 6]], np.int8),
+                   0.5, np.array([0.5, bias], np.float32))
+
+
+def test_lop_don_tinh_tay():
+    lop = _lop_dau()
+    q = np.array([[128, 130, 126]], np.uint8)
+    np.testing.assert_array_equal(q.astype(int) - 128, [[0, 2, -2]])
+    np.testing.assert_array_equal(_tich_luy(q, 128, lop.ma), [[16, -20]])
+    np.testing.assert_array_equal(tinh_lop_uint8(q, .25, 128, lop), [[2.5, .5]])
+
+
+@pytest.mark.parametrize("backend", ["integer", "qdq_fp32"])
+def test_mlp_mien_co_dinh_va_nua_buoc(backend):
+    a = _lop_dau(1.5)
+    b = LopINT8(np.array([[-2, 3], [127, -127]], np.int8),
+                .25, np.array([.25, -.125], np.float32))
+    cal = {"input": np.array([[-32, 0, 31.75]]),
+           "hidden_relu": np.array([[0, 127.5]]),
+           "output_logits": np.array([[-1.5, 126.]])}
+    mien = hieu_chuan_uint8(cal, doc_cau_hinh(), kich_thuoc=(3, 2, 2))
+    x = np.array([[0, .5, -.5]], np.float32)
+    x.flags.writeable = False
+    sha = ma_bam_trong_so((a, b))
+    q = luong_tu_hoa_uint8(x, .25, 128)
+    h = tinh_lop_uint8(q, .25, 128, a, backend=backend)
+    np.testing.assert_array_equal(h, [[2.5, -1]])
+    np.testing.assert_array_equal(np.maximum(h, 0), [[2.5, 0]])
+    qh = luong_tu_hoa_uint8(np.maximum(h, 0), .5, 0)
+    np.testing.assert_array_equal(qh, [[5, 0]])
+    y = tinh_lop_uint8(qh, .5, 0, b, backend=backend)
+    np.testing.assert_array_equal(y, [[-1, 1.75]])
+    np.testing.assert_array_equal(luong_tu_hoa_uint8(y, .5, 3), [[1, 7]])
+    do = {}
+    z = suy_luan_uint8(x, (a, b), mien, backend=backend, so_do=do, logits_fp32=y)
+    np.testing.assert_array_equal(z, np.array([[-1, 2]], np.float32), strict=True)
+    assert sha == ma_bam_trong_so((a, b))
+    assert do["backend"] == backend and do["sai_so"] == .25
+    assert do["output_logits_mae_lam_tron"] == .125
+    assert do["hidden_relu_mae_lam_tron"] == 0
+    assert all(np.isscalar(v) for v in do.values())
+    suy_luan_uint8(x * 100, (a, b), mien, so_do=do)
+    assert do["input_ty_le_cat_bien"] == 2 / 3
+    np.testing.assert_array_equal(suy_luan_uint8(x, (a, b), mien), z)
+
+
+@pytest.mark.parametrize("z", [0, 128, 255])
+def test_tich_luy_so_nguyen_python_va_doi_chung_fp32(z):
+    rng = np.random.default_rng(2026)
+    w = [rng.standard_normal((64, 7), dtype=np.float32),
+         rng.standard_normal((7, 10), dtype=np.float32)]
+    b = [rng.random(m.shape[1], dtype=np.float32) for m in w]
+    lop = luong_tu_trong_so(w, b, doc_cau_hinh())
+    sha = ma_bam_trong_so(lop)
+    q = rng.integers(0, 256, (5, 64), dtype=np.uint8)
+    for i, l in enumerate(lop):
+        q.flags.writeable = False
+        dap_so = [[sum((int(v) - z) * int(t) for v, t in zip(row, col))
+                   for col in l.ma.T] for row in q]
+        np.testing.assert_array_equal(_tich_luy(q, z, l.ma), dap_so)
+        s = .03125
+        x = ((q.astype(float) - z) * s).astype(np.float32)
+        ref = x @ (l.ma.astype(float) * l.scale).astype(np.float32) + b[i]
+        y = tinh_lop_uint8(q, s, z, l)
+        np.testing.assert_array_equal(tinh_lop_uint8(q, s, z, l, backend="qdq_fp32"), ref)
+        # Cận sai số tích vô hướng FP32 theo tổng trị tuyệt đối các tích.
+        can = np.abs(x) @ np.abs(l.giai_luong_tu()) + np.abs(b[i])
+        assert np.all(abs(y - ref) <= (q.shape[1] + 3) * np.finfo("f").eps * can)
+        q = luong_tu_hoa_uint8(np.maximum(y, 0), s, z)
+    assert sha == ma_bam_trong_so(lop)
+
+
+@pytest.mark.parametrize("k, dtype", [(64, np.int32), (70000, np.int64)])
+def test_vuot_int16_va_int32(k, dtype):
+    q = np.full((1, k), 255, np.uint8)
+    w = np.full((k, 1), -127, np.int8)
+    a = _tich_luy(q, 0, w)
+    assert a.dtype == dtype and a.item() == -k * 255 * 127
+
+
+def test_lop_khong_va_tran_fp32():
+    q = np.full((2, 3), 255, np.uint8)
+    lop = LopINT8(np.zeros((3, 1), np.int8), 0, np.array([-2], np.float32))
+    np.testing.assert_array_equal(tinh_lop_uint8(q, 1, 0, lop), [[-2], [-2]])
+    with pytest.raises(ValueError, match="FP32"):
+        tinh_lop_uint8(q, 1e38, 0, _lop_dau())
+
+
+@pytest.mark.parametrize("loi", ["shape", "dtype", "bias", "ma", "scale", "inf", "backend"])
+def test_lop_loi(loi):
+    q = np.zeros((1, 3), np.uint8)
+    lop = _lop_dau()
+    if loi == "shape":
+        q = q.T
+    if loi == "dtype":
+        q = q.astype(np.int8)
+    if loi == "bias":
+        lop.bias[0] = np.nan
+    if loi == "ma":
+        lop.ma[0, 0] = -128
+    if loi == "scale":
+        lop = LopINT8(lop.ma, np.inf, lop.bias)
+    with pytest.raises(ValueError):
+        tinh_lop_uint8(q, np.inf if loi == "inf" else 1, 0, lop,
+                       backend="sai" if loi == "backend" else "integer")
