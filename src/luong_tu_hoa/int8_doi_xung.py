@@ -9,7 +9,7 @@ from ..quant_int8 import (
 )
 
 def suy_luan_int8(x : np.ndarray, cac_lop : tuple[LopINT8, ...],
-                  mien: dict[str, MienINT8]) -> np.ndarray:
+                  mien: dict[str, MienINT8], trung_gian : dict | None = None) -> np.ndarray:
 
     lop1, lop2 = cac_lop
 
@@ -36,5 +36,10 @@ def suy_luan_int8(x : np.ndarray, cac_lop : tuple[LopINT8, ...],
 
     logits_int8 = luong_tu_int8(logits, mien_output)
     logits_hat = giai_luong_tu_int8(logits_int8, mien_output).astype(np.float32)
+
+    if trung_gian is not None:
+        trung_gian["input"] = (x, x_hat)
+        trung_gian["hidden_relu"] = (hidden, hidden_hat)
+        trung_gian["output_logits"] = (logits, logits_hat)
 
     return logits_hat
