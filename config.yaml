@@ -47,6 +47,9 @@ model:
   dtype_ref: "float32"
 
 quantization:
+  # Backend dang duoc ca hai phuong an 8-bit cua run_all ho tro.
+  # QDQ phan mem: giai luong tu roi nhan ma tran FP32, khong phai kernel INT8.
+  backend: "qdq_fp32"
   weight_mode: "int8_symmetric_per_tensor"
   int8_qmin: -127
   int8_qmax: 127
@@ -79,6 +82,7 @@ counter_experiment:
   n_repeats: 100
 
 benchmark_t4:
+  device: "cpu"             # Chi ho tro CPU; CPU model thuc te duoc ghi trong log.
   calibration_sizes_N: [8, 16, 32, 64, 128, 256]
   inference_sizes_M: [200, 400, 800, 1600, 3200]
   blas_threads: 1            # Cố định số luồng CPU khi đo.
