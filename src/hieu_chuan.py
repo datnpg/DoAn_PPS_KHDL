@@ -42,7 +42,7 @@ def hieu_chuan_theo_lop(
 
     #kiem tra anh co thuoc tap hieu chuan
     if any(int(ma) not in vi_tri for ma in ids):
-        raise ValueError(f"Anh co ma {ma} ngoai tap hieu chuan")
+        raise ValueError(f"Co ID anh ngoai tap hieu chuan")
 
     #lay cac anh
     x = x_cal[[vi_tri[int(ma)] for ma in ids]]
