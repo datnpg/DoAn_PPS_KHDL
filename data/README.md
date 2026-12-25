@@ -171,3 +171,64 @@ model32 = doc_mo_hinh_fp32(duong_dan(cfg, "checkpoint_fp32"))
 model16 = doc_mo_hinh_fp16(duong_dan(cfg, "checkpoint_fp16"), model_fp32=model32)
 # logits_fp32(model32, X_test) và model16.logits(X_test) cùng thứ tự.
 ```
+
+## GD05 – Giao thức đo chi phí FP32 và FP16
+
+Từ gốc dự án, dùng cùng môi trường đã chạy GD03/04:
+
+```bash
+python scripts/benchmark_fp.py --config config.yaml
+python -m pytest tests/test_do_chi_phi.py -q
+```
+
+Dùng đúng checkpoint FP32 đã chốt. Đọc model và chuẩn bị lô trước khi
+đo; không huấn luyện lại. Hai phương án chạy tuần tự trên cùng CPU,
+cùng dữ liệu, cùng số luồng BLAS/OpenMP (threadpoolctl), luân phiên
+thứ tự theo vòng để giảm lệch do thứ tự chạy. Số warm-up và số lượt
+đo lấy từ benchmark_t4 (mặc định 5 và 50). Dùng perf_counter_ns;
+đổi kết quả sang giây. Không đo đọc tệp, tạo lô, hiệu chuẩn, tính
+accuracy hay ghi tệp trong thời gian suy luận. Chuyển dtype đầu vào
+và kiểm tra tensor trong hàm suy luận là một phần chi phí triển khai.
+Hàm do_thoi_gian_nhieu_phuong_an trong src/do_chi_phi.py có thể dùng
+lại cho INT8/UINT8; chuẩn bị scale và cùng bộ trọng số trước khi đo.
+
+FP32 dùng NumPy float32; FP16 giữ nguyên cách suy luận NumPy float16
+của GD04. Với INT8/UINT8 mô phỏng QDQ, phải ghi backend thực tế và
+không diễn giải thời gian là hiệu năng kernel INT8/UINT8 chuyên dụng.
+Giới hạn BLAS không cô lập tiến trình, không đảm bảo xung CPU cố định.
+Nên chạy cả bốn phương án trên cùng máy, cùng môi trường, sau khi
+đóng các ứng dụng nặng, không chạy song song hoặc chạy pytest cùng lúc.
+Không trộn thời gian chạy trên máy khác nhau trong bảng chính.
+Thời gian có dao động nên dùng trung vị, trung bình, độ lệch chuẩn mẫu;
+không yêu cầu số thời gian giống từng bit giữa hai lần chạy.
+
+Hai phép đo tách biệt:
+- fixed_test: đúng 397 ảnh test mặc định; accuracy và L2 lấy từ GD04.
+- size_sweep: M theo config (200, 400, 800, 1600, 3200 mặc định).
+  Lặp tuần hoàn hàng của X_test nếu M vượt số ảnh. Chỉ dùng để khảo sát
+  chi phí, không tính accuracy, tỷ lệ đạt hay CI trên số ảnh lặp.
+
+Lý thuyết: với kiến trúc cố định, hai phép nhân ma trận có chi phí
+O(M * (64*64 + 64*10)), tức O(M). Mảng đầu vào và kích hoạt cần bộ nhớ
+làm việc O(M), nhưng dung lượng tệp trọng số độc lập M, tức O(1).
+Đây là phân tích lý thuyết bộ nhớ làm việc, không phải số đo peak RAM.
+Độ dốc thực nghiệm lấy OLS log(median thời gian) theo log(M) trên ít
+nhất bốn kích cỡ. R² được tính trên thang log-log. Độ dốc có thể lệch 1
+do chi phí cố định, triển khai NumPy, cache và cấp phát.
+
+Tệp sinh ra:
+- results/tables/fp_timing_runs.csv: từng lượt đo, mặc định 600 dòng
+  (2 phương án × 6 nhóm kích cỡ × 50 lượt).
+- results/tables/fp_timing_summary.csv: trung bình, trung vị, độ lệch
+  chuẩn mẫu, min, max và số lượt, riêng cho từng nhóm.
+- results/tables/fp_complexity.csv: bậc lý thuyết, độ dốc và R².
+- results/figures/fp_benchmark_loglog.png: số đo và đường hồi quy.
+- results/tables/fp_benchmark_reference.csv: hai dòng test cố định,
+  thời gian trung vị, accuracy, L2, số byte tệp thực tế, backend và
+  mã băm nguồn; có thể dùng khi tích hợp bảng kết quả chính.
+- results/logs/fp_benchmark_environment.json: CPU, hệ điều hành,
+  phiên bản gói, số luồng yêu cầu và số luồng thread pool ghi nhận,
+  quy trình đo và mã băm checkpoint/test.
+
+Không ghi đè ket_qua.csv của cả nhóm. Giữ nguyên bảng phụ GD04;
+tổng hợp kết quả GD05 từ các tệp trên, không sửa số liệu bằng tay.
