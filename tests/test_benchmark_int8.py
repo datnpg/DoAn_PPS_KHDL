@@ -91,6 +91,7 @@ def test_tich_hop_int8(cfg, tmp_path):
         if r["benchmark_type"] != "fixed_test":
             assert r["accuracy"] == ""
     fits = doc("int8_complexity.csv")
+    assert {r["backend"] for r in raw + summary + fits} == {cfg["quantization"]["backend"]}
     assert len(fits) == 4 and all(np.isfinite(float(r["slope"])) for r in fits)
     assert len(doc("int8_benchmark_reference.csv")) == 1
     assert (path("figures_dir") / "int8_benchmark_loglog.png").stat().st_size > 0
