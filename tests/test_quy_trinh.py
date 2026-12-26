@@ -11,7 +11,8 @@ from src.cau_hinh import doc_cau_hinh, duong_dan
 from src.du_lieu import chuan_bi_du_lieu
 from src.mo_hinh import MLPClassifier
 from src.quy_trinh import PHUONG_AN, chay_toan_bo, rut_mau_chung
-from src.thong_ke import tong_hop_theo_n
+from src.thi_nghiem_nghich import so_sanh_nghich, tim_n_toi_thieu
+from src.thong_ke import bang_quyet_dinh, tong_hop_theo_n
 
 
 @pytest.fixture
@@ -75,8 +76,16 @@ def test_run_all_tai_lap_va_khong_ro_ri(cfg, tmp_path, monkeypatch):
     assert cols[:7] == ["phuong_an", "bai_toan", "kich_co", "sai_so",
                         "thoi_gian_s", "bo_nho_byte", "ghi_chu"]
     assert not first["thieu"] and first["status"] == "complete"
-    assert first["quality_rows"] == 42 and first["benchmark_rows"] == 56
-    assert first["main_rows"] == len(rows) == 98
+    b = cfg["benchmark_t4"]
+    n, m = len(b["calibration_sizes_N"]), len(b["inference_sizes_M"])
+    timing = (4 * (1 + m) + 2 * n) * b["timing_repeat_runs"]
+    assert first["quality_rows"] == 42
+    assert first["timing_rows"] == timing == 56
+    assert first["peak_rows"] == n + m == 8
+    assert first["benchmark_rows"] == timing + n + m
+    assert first["main_rows"] == len(rows) == 42 + timing + n + m
+    assert sum(r["timing_kind"] == "benchmark_repeat" for r in rows) == timing
+    assert sum(r["timing_kind"] == "peak_traced" for r in rows) == n + m
     assert set(r["phuong_an"] for r in rows) == set(PHUONG_AN)
     assert {r["source_model_sha256"] for r in rows} == {first["source_model_sha256"]}
     assert {r["test_sha256"] for r in rows} == {sha256(data["X_test"].tobytes()).hexdigest()}
@@ -99,8 +108,12 @@ def test_run_all_tai_lap_va_khong_ro_ri(cfg, tmp_path, monkeypatch):
             for k in ("scale", "zero_point", "mae_cat_bien", "mae_lam_tron"):
                 assert row[f"{layer}_{k}"] != ""
         assert float(row["thoi_gian_s"]) > 0
-    # Không đưa các lượt timing vào Wilson.
-    assert tong_hop_theo_n(rows, cfg) == tong_hop_theo_n(trials, cfg)
+    # Các lượt timing và peak không làm thay đổi kết luận về chất lượng.
+    full, quality = tong_hop_theo_n(rows, cfg), tong_hop_theo_n(trials, cfg)
+    assert full == quality
+    assert bang_quyet_dinh(full) == bang_quyet_dinh(quality)
+    assert tim_n_toi_thieu(cfg, rows) == tim_n_toi_thieu(cfg, trials)
+    assert so_sanh_nghich(cfg, rows) == so_sanh_nghich(cfg, trials)
     tables = duong_dan(cfg, "tables_dir", root=tmp_path)
     expected = ("thong_ke_theo_n.csv", "bang_quyet_dinh.csv", "co_mau_toi_thieu.csv",
                 "thi_nghiem_nghich.csv", "wilson_coverage.csv",

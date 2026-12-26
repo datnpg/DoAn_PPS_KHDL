@@ -16,7 +16,8 @@ python -m pytest -q
 ```
 
 Không truy cập mạng khi chạy thí nghiệm. Checkpoint FP32 đã chốt nằm trong
-data/model_fp32.npz. Thay seed rút mẫu hiệu chuẩn không huấn luyện lại mô hình.
+data/model_fp32.npz. `run_all.py` dừng nếu thiếu checkpoint hoặc sai chữ ký.
+Thay seed rút mẫu hiệu chuẩn không huấn luyện lại mô hình.
 Nếu thay seed huấn luyện hoặc chia dữ liệu, dùng đường dẫn checkpoint mới
 trong data/ cho thực nghiệm mới; không ghi đè checkpoint đối chứng cũ.
 Mọi chế độ dùng cùng bộ dữ liệu, cùng checkpoint và cùng ảnh hiệu chuẩn
@@ -25,7 +26,7 @@ cho hai phương án 8 bit. Nguồn dữ liệu và quy ước số học ở da
 ## Kết quả sinh tự động
 
 - results/ket_qua.csv: bảng chính có 7 cột bắt buộc. experiment_type
-  phân biệt reference (FP32/FP16), main, counter và benchmark (lượt timing).
+  phân biệt reference (FP32/FP16), main, counter và benchmark (thời gian và đỉnh cấp phát).
   Chỉ main/counter dùng để tổng hợp Wilson và so sánh theo N.
 - results/tables/: logits, sai số, tỷ lệ đạt, Wilson, cỡ mẫu tối thiểu,
   bảng quyết định, thí nghiệm nghịch, mô phỏng độ bao phủ, benchmark.
@@ -54,6 +55,46 @@ Thời gian phụ thuộc CPU và tải máy. Chạy các phương án trên m�
 cùng phiên bản gói; không chạy pytest cùng lúc với benchmark.
 Thời gian chính thức và hình/bảng kết quả chính sẽ lấy từ lần chạy
 cuối trên máy nhóm đã thống nhất, không dùng số liệu chạy thử.
+
+## DH11 · Đọc chi phí UINT8 bất đối xứng
+
+`run_all.py` dùng `benchmark_t4` trong config. So sánh các phương án trong
+cùng lần chạy qua `results/tables/benchmark_all_*.csv`. Không ghép thời gian
+từ các lần chạy riêng GD05 hoặc TD06.
+
+- **N ảnh hiệu chuẩn** được rút từ X_cal không hoàn lại, cùng lô với INT8.
+  Thời gian gồm truyền FP32 và MinMax cho input, hidden_relu, output_logits.
+- **M ảnh suy luận** được tạo trước khi đo. Mọi lô dùng cùng trọng số và
+  miền từ lượt random số 0 tại N lớn nhất của `experiment.calibration_sizes`.
+  QDQ giải lượng tử rồi nhân ma trận FP32. `fixed_test` là đối chứng trên
+  tập test gốc, được loại khỏi cả bốn hồi quy.
+
+Trong `results/ket_qua.csv`, lọc `experiment_type=benchmark` rồi tách theo
+`timing_kind`. Chỉ dùng `benchmark_repeat` để tính trung vị theo phương án,
+scenario và kích cỡ. Trên dòng tính giờ suy luận, `bo_nho_byte` là dung lượng
+mô hình. Với UINT8, cộng một lần `weights_int8_shared.npz` và một lần
+`activation_UINT8_asym.npz` trong `results/models/`.
+
+Mỗi cỡ N hoặc M có thêm một dòng UINT8 `peak_traced`. Sau khi tính giờ,
+chạy lại cùng hàm một lần với cùng lô và giới hạn luồng. `bo_nho_byte` là
+đỉnh cấp phát tracemalloc ghi nhận, có thể bỏ sót bộ nhớ native hoặc BLAS.
+Đây không phải RSS hay tổng RAM. Thời gian, sai số và accuracy để trống.
+`results/logs/run_all.json` đếm riêng `timing_rows` và `peak_rows`.
+`benchmark_all_environment.json` ghi mã băm lô, nguồn và dung lượng từng tệp.
+
+### Gợi ý cho mục 4 của báo cáo (Tuấn Đạt)
+
+Đối chiếu `results/tables/uint8_benchmark_summary.csv` (giây, byte) với
+`uint8_complexity.csv` cùng thư mục và `results/figures/uint8_benchmark_loglog.png`
+(ms, KiB). Với mỗi phép đo, khớp `log(y) = a + p log(x)`. Khi x gấp đôi,
+đường khớp dự đoán y nhân với 2^p. R² để trống nếu y hằng.
+
+So từng p với 1 vì mỗi ảnh đi qua cùng số lớp và số hàng của tensor tạm
+tăng theo lô. Dự kiến thời gian và đỉnh cấp phát tăng theo O(N) hoặc O(M).
+Số tham số lưu cố định nên dung lượng tệp là O(1). Chi phí gọi hàm và
+vùng nhớ cố định có thể làm p thấp hơn 1 ở lô nhỏ. Cache hoặc BLAS có thể
+làm thời gian thay đổi theo cỡ lô. Đây là các giả thuyết cần đối chiếu với
+điểm đo chính thức. R² cao riêng lẻ chưa chứng minh bậc tăng trưởng.
 
 ## Nghiệm thu tính tái lập (GD07)
 

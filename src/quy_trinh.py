@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter_ns
+import tracemalloc
 
 import numpy as np
 from threadpoolctl import threadpool_limits
@@ -13,9 +14,10 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from .benchmark_fp import chay_benchmark_fp, tao_lo_benchmark, _moi_truong
+from .benchmark_uint8 import dung_luong_uint8, xuat_benchmark_uint8
 from .cau_hinh import ROOT, duong_dan, kiem_tra_cau_hinh
 from .do_chi_phi import (
-    do_thoi_gian_nhieu_phuong_an, dung_luong_tep, tom_tat_thoi_gian,
+    do_dinh_bo_nho, do_thoi_gian_nhieu_phuong_an, dung_luong_tep, tom_tat_thoi_gian,
     uoc_luong_do_doc,
 )
 from .du_lieu import chuan_bi_du_lieu, luu_du_lieu
@@ -24,7 +26,7 @@ from .luong_tu_hoa.fp16 import doc_mo_hinh_fp16, logits_fp16
 from .luong_tu_hoa.fp32 import logits_fp32
 from .luong_tu_hoa.int8_doi_xung import suy_luan_int8
 from .luong_tu_hoa.uint8_bat_doi_xung import hieu_chuan_uint8, suy_luan_uint8
-from .mo_hinh import lay_mo_hinh_co_dinh, ma_bam_mo_hinh
+from .mo_hinh import chu_ky_huan_luyen, doc_mo_hinh_fp32, ma_bam_mo_hinh
 from .quant_int8 import hieu_chuan_int8, luong_tu_trong_so, luu_trong_so_int8, doc_trong_so_int8
 from .thi_nghiem_nghich import chay_thi_nghiem_nghich
 from .thong_ke import mo_phong_do_bao_phu_wilson
@@ -140,16 +142,27 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
     sample = cal[idx]
     with threadpool_limits(limits=b["blas_threads"]):
         domains = {pa: _mien(model, sample, config, pa) for pa in BIT8}
-    raw, summary, fits = [], [], []
-    def record(kind, size, funcs, cal_size=None):
+    raw, summary, fits, peaks = [], [], [], []
+    test_sha = sha256(X.tobytes()).hexdigest()
+    batch_hashes = {"fixed_test": {}, "inference": {}, "calibration": {}}
+
+    def record(kind, batch, funcs, cal_size):
+        size = len(batch)
+        batch_sha = sha256(batch.tobytes()).hexdigest()
+        batch_hashes[kind][size] = batch_sha
         times = do_thoi_gian_nhieu_phuong_an(funcs, config)
         for pa, vals in times.items():
             common = dict(phuong_an=pa, benchmark_type=kind, kich_co=size,
                           backend=BACKEND[pa], calibration_size=cal_size if pa in BIT8 else "",
-                          source_model_sha256=source, test_sha256=sha256(X.tobytes()).hexdigest())
+                          source_model_sha256=source, test_sha256=test_sha, batch_sha256=batch_sha)
             for r, t in enumerate(vals, 1):
                 raw.append(dict(common, repeat_id=r, thoi_gian_s=t))
             summary.append(dict(common, **tom_tat_thoi_gian(vals)))
+            if pa == "UINT8_asym" and kind != "fixed_test":
+                # Đo lại đúng hàm và lô vừa tính giờ, trước khi đổi sang cỡ khác.
+                with threadpool_limits(limits=b["blas_threads"]):
+                    peak = do_dinh_bo_nho(funcs[pa])
+                peaks.append(dict(common, timing_kind="peak_traced", bo_nho_byte=peak))
 
     def inference(batch):
         return {"FP32": lambda: logits_fp32(model, batch),
@@ -157,14 +170,15 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
                 **{pa: (lambda pa=pa: _suy_luan(pa, batch, weights, domains[pa]))
                    for pa in BIT8}}
 
-    record("fixed_test", len(X), inference(X), N_ref)
+    record("fixed_test", X, inference(X), N_ref)
     for M in sorted(b["inference_sizes_M"]):
-        record("inference", M, inference(tao_lo_benchmark(X, M)), N_ref)
+        batch = tao_lo_benchmark(X, M)
+        record("inference", batch, inference(batch), N_ref)
     for N in sorted(b["calibration_sizes_N"]):
         rng = np.random.default_rng([seed, N, 1, 0])
-        s = cal[rng.choice(len(cal), N, replace=False)]
-        record("calibration", N, {pa: (lambda pa=pa: _mien(model, s, config, pa))
-                                   for pa in BIT8}, N)
+        sample_n = cal[rng.choice(len(cal), N, replace=False)]
+        funcs = {pa: (lambda pa=pa: _mien(model, sample_n, config, pa)) for pa in BIT8}
+        record("calibration", sample_n, funcs, N)
     for kind, modes in (("inference", PHUONG_AN), ("calibration", BIT8)):
         for pa in modes:
             rows = [r for r in summary if r["benchmark_type"] == kind and r["phuong_an"] == pa]
@@ -175,13 +189,20 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
     _luu_csv(tables / "benchmark_all_runs.csv", raw)
     _luu_csv(tables / "benchmark_all_summary.csv", summary)
     _luu_csv(tables / "benchmark_all_complexity.csv", fits)
-    _ve_t4(duong_dan(config, "figures_dir", root=root) / "benchmark_all_loglog.png", summary, fits)
+    figures = duong_dan(config, "figures_dir", root=root)
+    _ve_t4(figures / "benchmark_all_loglog.png", summary, fits)
     models = duong_dan(config, "models_dir", root=root)
     for pa in BIT8:
         path = models / f"activation_{pa}.npz"
         _luu_activation(path, domains[pa], pa, config, source, weights_sha)
-    env = _moi_truong(config, source, sha256(X.tobytes()).hexdigest())
+    storage = dung_luong_uint8(models, domains["UINT8_asym"], source, weights_sha)
+    xuat_benchmark_uint8(tables, figures, summary, peaks, fits, storage, weights_sha)
+    env = _moi_truong(config, source, test_sha)
     env.update(backend=BACKEND, calibration_size_fixed=N_ref,
+               benchmark_t4=b, seeds=config["seeds"], weights_sha256=weights_sha,
+               batch_sha256=batch_hashes, uint8_storage=storage,
+               uint8_peak="tracemalloc, 1 lượt riêng sau timing mỗi N/M. "
+                          "Có thể bỏ sót cấp phát native hoặc BLAS, không đo RSS.",
                calibration_indices_fixed=data["idx_cal"][idx].tolist(),
                calibration_strategy_fixed="random")
     if any(p["num_threads"] != env["blas_threads_requested"] for p in env["threadpools"]):
@@ -190,11 +211,15 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
     logs.mkdir(parents=True, exist_ok=True)
     (logs / "benchmark_all_environment.json").write_text(
         json.dumps(env, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {r["phuong_an"]: r for r in summary if r["benchmark_type"] == "fixed_test"}, raw
+    fixed = {r["phuong_an"]: r for r in summary if r["benchmark_type"] == "fixed_test"}
+    fixed["UINT8_asym"]["bo_nho_byte"] = storage["model_bytes"]
+    return fixed, raw, peaks
 
 
 def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     """Tái tạo tất cả sản phẩm A4 từ config, checkpoint cố định và mã nguồn."""
+    if tracemalloc.is_tracing():
+        raise RuntimeError("tracemalloc đang bật bên ngoài. Hãy tắt trước khi tính giờ.")
     # TD05 cung cấp đo sai số dọc đường suy luận; không âm thầm thay bằng
     # sai số tensor tham chiếu nếu nhánh này chưa tích hợp TD05.
     try:
@@ -208,9 +233,10 @@ def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     started = perf_counter_ns()
     root = Path(root)
     data = chuan_bi_du_lieu(config)
-    # GD02 lưu đúng bộ đã cấu hình, GD03 chỉ fit nếu chưa có checkpoint.
+    # Dừng nếu thiếu checkpoint đối chứng, tránh tự huấn luyện trong benchmark.
+    checkpoint = duong_dan(config, "checkpoint_fp32", root=root)
+    model = doc_mo_hinh_fp32(checkpoint, chu_ky=chu_ky_huan_luyen(config, data))
     luu_du_lieu(config, root=root)
-    model = lay_mo_hinh_co_dinh(config, data, root=root)
     source = ma_bam_mo_hinh(model)
     refs = chay_benchmark_fp(config, root=root)
     model16 = doc_mo_hinh_fp16(duong_dan(config, "checkpoint_fp16", root=root), model_fp32=model)
@@ -222,7 +248,8 @@ def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     weights_sha = luu_trong_so_int8(weights_path, luong_tu_trong_so(model.coefs_, model.intercepts_, config))
     weights = doc_trong_so_int8(weights_path, weights_sha)
     weight_bytes = dung_luong_tep(weights_path)
-    fixed, benchmark_raw = _benchmark(config, root, model, model16, weights, data, source, weights_sha)
+    fixed, benchmark_raw, peaks = _benchmark(
+        config, root, model, model16, weights, data, source, weights_sha)
     for r in refs:
         stat = fixed[r["phuong_an"]]
         for k in ("n_timing", "time_mean_s", "time_median_s", "time_std_s", "time_min_s", "time_max_s"):
@@ -303,24 +330,26 @@ def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     expected += 2 * 3 * len(c["calibration_sizes"]) * c["n_repeats"]
     if len(rows) != expected:
         raise RuntimeError("Số lượt 8 bit không khớp cấu hình.")
-    # Giữ các lượt timing chính thức ngay trong CSV chính theo mục 5.3.
-    # Xuất thống kê A4 trước (chỉ lượt main/counter), rồi nối benchmark.
-    # Các dòng benchmark không tham gia ước lượng tỷ lệ đạt/Wilson.
+    # Chỉ nối timing và peak sau khi tổng hợp chất lượng để giữ nguyên Wilson.
     reference_by_mode = {r["phuong_an"]: r for r in refs}
     N_ref = max(e["calibration_sizes"])
     reference_by_mode.update({r["phuong_an"]: r for r in rows
                               if r["experiment_type"] == "main"
                               and r["sampling_strategy"] == "random"
                               and r["calibration_size"] == N_ref and r["repeat_id"] == 0})
+    if reference_by_mode["UINT8_asym"]["bo_nho_byte"] != fixed["UINT8_asym"]["bo_nho_byte"]:
+        raise ValueError("Dung lượng UINT8 khác lượt random đối chứng tại N_ref.")
     bench_rows = []
-    for raw in benchmark_raw:
+    for raw in [*benchmark_raw, *peaks]:
         pa, kind = raw["phuong_an"], raw["benchmark_type"]
         ref = reference_by_mode[pa]
+        model_bytes = ref["bo_nho_byte"] if kind != "calibration" else ""
         d = dict(raw, experiment_type="benchmark", scenario=kind,
                  bai_toan=config["data"]["dataset_name"],
                  ghi_chu=config["project"]["owners"][pa],
-                 timing_kind="benchmark_repeat", weights_sha256=ref["weights_sha256"],
-                 bo_nho_byte=ref["bo_nho_byte"] if kind != "calibration" else "",
+                 timing_kind=raw.get("timing_kind", "benchmark_repeat"),
+                 weights_sha256=ref["weights_sha256"],
+                 bo_nho_byte=raw.get("bo_nho_byte", model_bytes),
                  sai_so=ref["sai_so"] if kind == "fixed_test" else "",
                  accuracy=ref["accuracy"] if kind == "fixed_test" else "",
                  acc_drop_pp=ref["acc_drop_pp"] if kind == "fixed_test" else "",
@@ -334,6 +363,7 @@ def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     logs = duong_dan(config, "logs_dir", root=root)
     metadata = dict(status="complete", main_rows=len(quality_rows) + len(bench_rows),
                     quality_rows=len(quality_rows), benchmark_rows=len(bench_rows),
+                    timing_rows=len(benchmark_raw), peak_rows=len(peaks),
                     source_model_sha256=source, weights_sha256=weights_sha,
                     test_sha256=test_sha, elapsed_s=(perf_counter_ns() - started) / 1e9,
                     config=config)

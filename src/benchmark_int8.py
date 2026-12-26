@@ -11,13 +11,13 @@ import json
 import os
 from pathlib import Path
 import platform
-import tracemalloc
 
 import numpy as np
 from threadpoolctl import threadpool_limits, threadpool_info
 
 from .cau_hinh import duong_dan, kiem_tra_cau_hinh
-from .do_chi_phi import (do_thoi_gian, dung_luong_tep, tom_tat_thoi_gian,
+from .do_chi_phi import (do_dinh_bo_nho as _dinh_bo_nho,
+                         do_thoi_gian, dung_luong_tep, tom_tat_thoi_gian,
                          uoc_luong_do_doc)
 from .du_lieu import chuan_bi_du_lieu
 from .fp_reference import _luu_csv, danh_gia_logits
@@ -26,18 +26,6 @@ from .luong_tu_hoa.int8_doi_xung import suy_luan_int8
 from .mo_hinh import chu_ky_huan_luyen, doc_mo_hinh_fp32, ma_bam_mo_hinh
 from .quant_int8 import (luong_tu_trong_so,
                          luu_trong_so_int8, doc_trong_so_int8)
-
-
-def _dinh_bo_nho(ham):
-    """Đỉnh cấp phát được tracemalloc ghi nhận, không phải RSS của tiến trình."""
-    if tracemalloc.is_tracing():
-        raise RuntimeError("Hãy chạy riêng TD06 khi tracemalloc chưa bật.")
-    tracemalloc.start()
-    try:
-        ket_qua = ham()
-        return tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
 
 
 def _luu_mo_hinh(tep, mien):
