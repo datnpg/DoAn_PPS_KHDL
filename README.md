@@ -114,7 +114,7 @@ và pytest (tối đa 180 giây), không ghi đè kết quả chính đang có. 
 CSV theo đúng thứ tự dòng và tên cột, chỉ bỏ qua các cột chi phí thực đo;
 kiểm tra đủ phương án, người phụ trách và checkpoint không đổi; xác nhận mỗi
 cỡ có đúng số lượt timing/peak theo cấu hình, thống nhất backend và mã băm lô.
-Minh chứng được ghi vào results/logs/gd07_acceptance.json (gồm thời gian,
+Minh chứng được ghi vào results/logs/ket_qua_kiem_tra_tai_lap.json (gồm thời gian,
 số dòng, mã băm nội dung xác định, phiên bản và trạng thái).
 Kiểm thử GD07 cố ý thay L2 bằng L2 bình phương trong bộ nhớ, xác nhận lỗi
 bị bắt, rồi khôi phục hàm đúng.

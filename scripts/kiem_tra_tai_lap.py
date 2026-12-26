@@ -83,7 +83,7 @@ def main():
     args = parser.parse_args()
     config_path = ROOT / args.config
     cfg = doc_cau_hinh(config_path)
-    log = duong_dan(cfg, "logs_dir") / "gd07_acceptance.json"
+    log = duong_dan(cfg, "logs_dir") / "ket_qua_kiem_tra_tai_lap.json"
     log.parent.mkdir(parents=True, exist_ok=True)
     checkpoint = duong_dan(cfg, "checkpoint_fp32")
     report = {"status": "failed", "python": sys.version,
