@@ -102,3 +102,44 @@ else:
 """
     res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
+
+
+@pytest.mark.parametrize("defect", ["missing", "duplicate", "backend", "batch", "time", "peak"])
+def test_benchmark_phat_hien_loi(tmp_path, defect):
+    from src.kiem_tra_tai_lap import kiem_tra_benchmark
+    cfg = {"benchmark_t4": {"inference_sizes_M": [8], "calibration_sizes_N": [4],
+                             "timing_repeat_runs": 2}}
+    modes = {"FP32": "numpy_fp32", "FP16": "numpy_fp16",
+             "INT8_sym": "qdq_fp32", "UINT8_asym": "qdq_fp32"}
+    cols = (*COT_BAT_BUOC, "experiment_type", "scenario", "backend",
+            "batch_sha256", "repeat_id", "timing_kind")
+    rows = []
+    for scenario, size, applicable in (("fixed_test", 16, modes),
+                                       ("inference", 8, modes),
+                                       ("calibration", 4, ("INT8_sym", "UINT8_asym"))):
+        for pa in applicable:
+            base = [pa, "digits", str(size), "", ".01", "100", "owner",
+                    "benchmark", scenario, modes[pa], "a" * 64]
+            rows.extend(base + [str(r), "benchmark_repeat"] for r in (1, 2))
+            if scenario != "fixed_test":
+                peak = base.copy()
+                peak[4] = ""
+                rows.append(peak + ["", "peak_traced"])
+    path = tmp_path / "bench.csv"
+    _csv(path, rows, cols)
+    assert kiem_tra_benchmark(path, cfg) == {"timing_rows": 20, "peak_rows": 6}
+    if defect == "missing":
+        rows.pop()
+    elif defect == "duplicate":
+        rows.append(rows[-1])
+    elif defect == "backend":
+        rows[-1][9] = "wrong"
+    elif defect == "batch":
+        rows[-1][10] = "b" * 64
+    elif defect == "time":
+        rows[0][4] = "nan"
+    elif defect == "peak":
+        rows[-1][5] = "0"
+    _csv(path, rows, cols)
+    with pytest.raises(ValueError):
+        kiem_tra_benchmark(path, cfg)

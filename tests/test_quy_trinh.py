@@ -81,11 +81,11 @@ def test_run_all_tai_lap_va_khong_ro_ri(cfg, tmp_path, monkeypatch):
     timing = (4 * (1 + m) + 2 * n) * b["timing_repeat_runs"]
     assert first["quality_rows"] == 42
     assert first["timing_rows"] == timing == 56
-    assert first["peak_rows"] == n + m == 8
-    assert first["benchmark_rows"] == timing + n + m
-    assert first["main_rows"] == len(rows) == 42 + timing + n + m
+    assert first["peak_rows"] == 2 * n + 4 * m == 24
+    assert first["benchmark_rows"] == timing + 2 * n + 4 * m
+    assert first["main_rows"] == len(rows) == 42 + timing + 2 * n + 4 * m
     assert sum(r["timing_kind"] == "benchmark_repeat" for r in rows) == timing
-    assert sum(r["timing_kind"] == "peak_traced" for r in rows) == n + m
+    assert sum(r["timing_kind"] == "peak_traced" for r in rows) == 2 * n + 4 * m
     assert set(r["phuong_an"] for r in rows) == set(PHUONG_AN)
     assert {r["source_model_sha256"] for r in rows} == {first["source_model_sha256"]}
     assert {r["test_sha256"] for r in rows} == {sha256(data["X_test"].tobytes()).hexdigest()}
@@ -117,10 +117,14 @@ def test_run_all_tai_lap_va_khong_ro_ri(cfg, tmp_path, monkeypatch):
     tables = duong_dan(cfg, "tables_dir", root=tmp_path)
     expected = ("thong_ke_theo_n.csv", "bang_quyet_dinh.csv", "co_mau_toi_thieu.csv",
                 "thi_nghiem_nghich.csv", "wilson_coverage.csv",
-                "benchmark_all_complexity.csv", "benchmark_all_runs.csv")
+                "benchmark_all_complexity.csv", "benchmark_all_runs.csv",
+                "benchmark_all_memory.csv", "benchmark_all_memory_complexity.csv")
     assert all((tables / f).stat().st_size > 0 for f in expected)
     assert (duong_dan(cfg, "processed_dir", root=tmp_path) / "digits.npz").exists()
     assert (duong_dan(cfg, "figures_dir", root=tmp_path) / "benchmark_all_loglog.png").exists()
+    assert (duong_dan(cfg, "figures_dir", root=tmp_path) / "benchmark_all_memory_loglog.png").exists()
+    from src.kiem_tra_tai_lap import kiem_tra_benchmark
+    assert kiem_tra_benchmark(main_csv, cfg)["peak_rows"] == 2 * n + 4 * m
     second = chay_toan_bo(cfg, root=tmp_path)
     after, cols_after = _read(main_csv)
     assert cols == cols_after and second["main_rows"] == len(after)

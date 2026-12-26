@@ -16,7 +16,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.cau_hinh import doc_cau_hinh, duong_dan
-from src.kiem_tra_tai_lap import doi_chieu_csv, kiem_tra_nguon, kiem_tra_phien_ban
+from src.kiem_tra_tai_lap import doi_chieu_csv, kiem_tra_nguon, kiem_tra_phien_ban, kiem_tra_benchmark
 
 # Tiến trình độc lập; cài hook trước khi import mã thực nghiệm/pytest.
 WORKER = """
@@ -100,6 +100,8 @@ def main():
                 result = _run(dst, "run", 900)
                 result["rows"] = kiem_tra_nguon(
                     duong_dan(cfg, "main_csv", root=dst), cfg["project"]["owners"])
+                result["benchmark"] = kiem_tra_benchmark(
+                    duong_dan(cfg, "main_csv", root=dst), cfg)
                 if _hash(duong_dan(cfg, "checkpoint_fp32", root=dst)) != report["checkpoint_sha256"]:
                     raise RuntimeError("Checkpoint đã bị thay đổi.")
                 report["runs"].append(result)

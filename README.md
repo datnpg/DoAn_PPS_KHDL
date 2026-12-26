@@ -75,12 +75,16 @@ scenario và kích cỡ. Trên dòng tính giờ suy luận, `bo_nho_byte` là d
 mô hình. Với UINT8, cộng một lần `weights_int8_shared.npz` và một lần
 `activation_UINT8_asym.npz` trong `results/models/`.
 
-Mỗi cỡ N hoặc M có thêm một dòng UINT8 `peak_traced`. Sau khi tính giờ,
+Mỗi cỡ N có hai dòng INT8/UINT8 và mỗi cỡ M có bốn dòng FP32/FP16/INT8/UINT8 `peak_traced`. Sau khi tính giờ,
 chạy lại cùng hàm một lần với cùng lô và giới hạn luồng. `bo_nho_byte` là
 đỉnh cấp phát tracemalloc ghi nhận, có thể bỏ sót bộ nhớ native hoặc BLAS.
 Đây không phải RSS hay tổng RAM. Thời gian, sai số và accuracy để trống.
 `results/logs/run_all.json` đếm riêng `timing_rows` và `peak_rows`.
 `benchmark_all_environment.json` ghi mã băm lô, nguồn và dung lượng từng tệp.
+Bảng chung `benchmark_all_memory.csv`, `benchmark_all_memory_complexity.csv`
+và hình `benchmark_all_memory_loglog.png` so sánh đỉnh cấp phát trên cùng giao thức.
+Bảng `benchmark_all_complexity.csv` và hình `benchmark_all_loglog.png` là hồi quy thời gian.
+Dùng kết quả chung từ run_all, không ghép các lần benchmark độc lập.
 
 ### Gợi ý cho mục 4 của báo cáo (Tuấn Đạt)
 
@@ -108,7 +112,8 @@ Tập lệnh xác minh phiên bản gói trực tiếp, tạo các bản sao mã
 trong thư mục tạm, chạy run_all.py hai lần độc lập (mỗi lần tối đa 900 giây)
 và pytest (tối đa 180 giây), không ghi đè kết quả chính đang có. So khớp toàn bộ
 CSV theo đúng thứ tự dòng và tên cột, chỉ bỏ qua các cột chi phí thực đo;
-kiểm tra đủ phương án, người phụ trách và checkpoint không đổi.
+kiểm tra đủ phương án, người phụ trách và checkpoint không đổi; xác nhận mỗi
+cỡ có đúng số lượt timing/peak theo cấu hình, thống nhất backend và mã băm lô.
 Minh chứng được ghi vào results/logs/gd07_acceptance.json (gồm thời gian,
 số dòng, mã băm nội dung xác định, phiên bản và trạng thái).
 Kiểm thử GD07 cố ý thay L2 bằng L2 bình phương trong bộ nhớ, xác nhận lỗi
