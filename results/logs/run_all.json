@@ -8,7 +8,7 @@
   "source_model_sha256": "f71cfc5a37a0a3042dac1ecb05c523ac78ca9c99f4455d72af05487088e0522a",
   "weights_sha256": "08fa83bbf8af2d3d8f9164946978af706f3b36b891afec3550512a65c5212ec3",
   "test_sha256": "e14584ba028c003376d0efaaf8a6fdac705ae5c28bf1a27fc96d4c2a442f8a5e",
-  "elapsed_s": 192.5397502,
+  "elapsed_s": 234.4060655,
   "config": {
     "project": {
       "group_id": "Nhom07",

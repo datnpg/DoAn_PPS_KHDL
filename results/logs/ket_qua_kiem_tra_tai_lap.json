@@ -5,12 +5,12 @@
   "config_sha256": "6c9164d1645ecbe0a4c4939de43f151b71c2b7b85468a0a2e7542d3cf0497f5e",
   "runs": [
     {
-      "elapsed_s": 199.36750620001112,
+      "elapsed_s": 182.750383400009,
       "returncode": 0,
       "python_network_guard": "enabled_no_attempts",
       "output_tail": [
-        "Hoan thanh: 9234 dong | 196.26 s",
-        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-t3t0foz1\\run1\\results\\ket_qua.csv"
+        "Hoan thanh: 9234 dong | 179.49 s",
+        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-2mtigffg\\run1\\results\\ket_qua.csv"
       ],
       "rows": 9234,
       "benchmark": {
@@ -19,12 +19,12 @@
       }
     },
     {
-      "elapsed_s": 194.87602370002423,
+      "elapsed_s": 206.9158696999948,
       "returncode": 0,
       "python_network_guard": "enabled_no_attempts",
       "output_tail": [
-        "Hoan thanh: 9234 dong | 190.93 s",
-        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-t3t0foz1\\run2\\results\\ket_qua.csv"
+        "Hoan thanh: 9234 dong | 203.02 s",
+        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-2mtigffg\\run2\\results\\ket_qua.csv"
       ],
       "rows": 9234,
       "benchmark": {
@@ -129,22 +129,22 @@
     "sha256_run_2": "625a70feef9a912451815c9196c5cb6ca198059c8bc4954bf6c407050e557b8b"
   },
   "pytest": {
-    "elapsed_s": 58.31339399999706,
+    "elapsed_s": 65.98351180000464,
     "returncode": 0,
     "python_network_guard": "enabled_no_attempts",
     "output_tail": [
       "........................................................................ [ 11%]",
       ".................................................................s...... [ 22%]",
-      "........................................................................ [ 34%]",
+      "........................................................................ [ 33%]",
       "........................................................................ [ 45%]",
       "........................................................................ [ 56%]",
-      "........................................................................ [ 68%]",
+      "........................................................................ [ 67%]",
       "........................................................................ [ 79%]",
       "........................................................................ [ 90%]",
-      "...........................................................              [100%]",
+      ".............................................................            [100%]",
       "=========================== short test summary info ===========================",
       "SKIPPED [1] tests\\test_cau_hinh.py:203: Hệ thống không cho tạo symlink.",
-      "634 passed, 1 skipped in 55.87s"
+      "636 passed, 1 skipped in 63.25s (0:01:03)"
     ]
   }
 }

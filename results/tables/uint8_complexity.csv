@@ -1,5 +1,5 @@
 phuong_an,backend,benchmark_type,metric,theory_order_fixed_network,theory_model_storage_order,slope,intercept,r2,n_sizes
-UINT8_asym,qdq_fp32,calibration,time_median_s,1,0,0.16465675020668755,-9.129948066559878,0.8818376430484323,6
+UINT8_asym,qdq_fp32,calibration,time_median_s,1,0,0.16493680743043496,-9.121188117338589,0.9119133309741284,6
 UINT8_asym,qdq_fp32,calibration,peak_traced_bytes,1,0,0.9020371094777386,7.066369948107232,0.9986720243941055,6
-UINT8_asym,qdq_fp32,inference,time_median_s,1,0,1.1595582313720085,-13.579213515303358,0.9440958795866675,5
-UINT8_asym,qdq_fp32,inference,peak_traced_bytes,1,0,0.9989871704231911,7.804411451572546,0.9999998082838716,5
+UINT8_asym,qdq_fp32,inference,time_median_s,1,0,1.2789524200258349,-14.174719745689394,0.9348884695091597,5
+UINT8_asym,qdq_fp32,inference,peak_traced_bytes,1,0,0.9989871704231911,7.804416382802434,0.9999998141464999,5

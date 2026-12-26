@@ -133,8 +133,8 @@ tin cậy đồng thời khi chọn cỡ mẫu trên toàn bộ lưới.
 
 | Phương án | Accuracy | L2 logits | Trung vị suy luận (ms) | Dung lượng tệp (byte) |
 |---|---:|---:|---:|---:|
-| FP32 | 96,98% | 0 | 0,17895 | 21.244 |
-| FP16 | 96,98% | 0,156281 | 13,88510 | 11.632 |
+| FP32 | 96,98% | 0 | 0,19380 | 21.244 |
+| FP16 | 96,98% | 0,156281 | 14,85610 | 11.632 |
 
 Nguồn: hai dòng `reference` của `results/ket_qua.csv` và
 `fixed_test` trong [benchmark_all_summary.csv](results/tables/benchmark_all_summary.csv).
@@ -142,7 +142,7 @@ Trung vị tính trên cùng 397 ảnh, 50 lượt, số liệu giây đổi san
 L2 là chuẩn Frobenius của ma trận chênh lệch logits trên toàn tập đánh giá,
 không phải trung bình L2 từng ảnh. Accuracy không đổi trong lần chạy này;
 FP16 giảm dung lượng tệp khoảng 45,25% nhưng thời gian suy luận NumPy
-cao hơn FP32 khoảng 77,59 lần trên máy đã đo. Không suy rộng sang phần
+cao hơn FP32 khoảng 76,66 lần trên máy đã đo. Không suy rộng sang phần
 cứng có kernel FP16 chuyên dụng.
 
 ### Thời gian thực đo và kiểm thử
@@ -154,10 +154,10 @@ CPU `Intel64 Family 6 Model 60 Stepping 3, GenuineIntel`,
 
 | Phép chạy | Kết quả ghi trong nhật ký | Giới hạn đề bài |
 |---|---|---|
-| run_all.py (lần sinh kết quả đã lưu) | 192,54 giây, 9.234 dòng | 900 giây |
-| GD07 – lần 1 | 199,37 giây (tính cả khởi động tiến trình), 9.234 dòng | 900 giây |
-| GD07 – lần 2 | 194,88 giây (tính cả khởi động tiến trình), 9.234 dòng | 900 giây |
-| pytest trong GD07 | 55,87 giây: 634 passed, 1 skipped | 180 giây |
+| run_all.py (lần sinh kết quả đã lưu) | 234,41 giây, 9.234 dòng | 900 giây |
+| GD07 – lần 1 | 182,75 giây (tính cả khởi động tiến trình), 9.234 dòng | 900 giây |
+| GD07 – lần 2 | 206,92 giây (tính cả khởi động tiến trình), 9.234 dòng | 900 giây |
+| pytest trong GD07 | 63,25 giây: 636 passed, 1 skipped | 180 giây |
 | Đối chiếu GD07 | PASS, hai mã băm nội dung xác định giống nhau | Khớp ngoài chi phí thực đo |
 
 Nguồn: [run_all.json](results/logs/run_all.json),
