@@ -13,7 +13,8 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 
 from .benchmark_fp import chay_benchmark_fp, tao_lo_benchmark, _moi_truong
-from .cau_hinh import ROOT, duong_dan, kiem_tra_cau_hinh
+from .thuc_nghiem import do_sai_so_int8
+from .cau_hinh import BACKEND_8_BIT, ROOT, duong_dan, kiem_tra_cau_hinh
 from .do_chi_phi import (
     do_thoi_gian_nhieu_phuong_an, dung_luong_tep, tom_tat_thoi_gian,
     uoc_luong_do_doc,
@@ -33,7 +34,7 @@ from .xuat_ket_qua import _ghi_csv, xuat_ket_qua
 PHUONG_AN = ("FP32", "FP16", "INT8_sym", "UINT8_asym")
 BIT8 = PHUONG_AN[2:]
 BACKEND = {"FP32": "numpy_fp32", "FP16": "numpy_fp16",
-           "INT8_sym": "qdq_fp32", "UINT8_asym": "qdq_fp32"}
+           "INT8_sym": BACKEND_8_BIT, "UINT8_asym": BACKEND_8_BIT}
 COT_LOI = ("ty_le_cat_bien", "mae_cat_bien", "mae_lam_tron",
            "mse_cat_bien", "mse_lam_tron")
 
@@ -96,7 +97,7 @@ def _suy_luan(mode, X, weights, mien):
     if mode == "INT8_sym":
         return suy_luan_int8(X, weights, mien)
     if mode == "UINT8_asym":
-        return suy_luan_uint8(X, weights, mien, backend="qdq_fp32")
+        return suy_luan_uint8(X, weights, mien, backend=BACKEND_8_BIT)
     raise ValueError("Sai phương án 8 bit.")
 
 
@@ -195,12 +196,6 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
 
 def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
     """Tái tạo tất cả sản phẩm A4 từ config, checkpoint cố định và mã nguồn."""
-    # TD05 cung cấp đo sai số dọc đường suy luận; không âm thầm thay bằng
-    # sai số tensor tham chiếu nếu nhánh này chưa tích hợp TD05.
-    try:
-        from .thuc_nghiem import danh_gia_int8
-    except ImportError as exc:
-        raise RuntimeError("Cần merge TD05 của Tuấn Đạt trước khi chạy GD06.") from exc
     kiem_tra_cau_hinh(config)
     if min(len(config["benchmark_t4"][k]) for k in
            ("calibration_sizes_N", "inference_sizes_M")) < 4:
@@ -246,13 +241,11 @@ def chay_toan_bo(config: dict, *, root: str | Path = ROOT) -> dict:
                 metrics = danh_gia_logits(logits, ref_logits, y)
                 do = _tham_so(mien, pa, config)
                 if pa == "INT8_sym":
-                    details = danh_gia_int8(model, test, y, wsp, mien)
-                    if not np.isclose(details["sai_so"], metrics["sai_so"], rtol=1e-10, atol=1e-12):
-                        raise ValueError("Logits và phép đo TD05 không khớp.")
-                    for layer, loi in details["sai_so_tung_lop"].items():
+                    _, loi_int8 = do_sai_so_int8(test, wsp, mien, logits_da_do=logits)
+                    for layer, loi in loi_int8.items():
                         do.update({f"{layer}_{k}": loi[k] for k in COT_LOI})
                 else:
-                    actual = suy_luan_uint8(test, wsp, mien, backend="qdq_fp32", so_do=do)
+                    actual = suy_luan_uint8(test, wsp, mien, backend=BACKEND_8_BIT, so_do=do)
                     if not np.array_equal(actual, logits):
                         raise ValueError("Logits UINT8 khác khi đo sai số.")
                 # Tệp activation đo thực tế, cùng weight file cho cả hai chế độ.
