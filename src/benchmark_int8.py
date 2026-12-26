@@ -59,7 +59,7 @@ def _hoi_quy(summary):
         ds = [r for r in summary if r["benchmark_type"] == kind]
         for metric, order in (("time_median_s", 1), ("peak_traced_bytes", 1)):
             fit = uoc_luong_do_doc([r["kich_co"] for r in ds], [r[metric] for r in ds])
-            rows.append({"phuong_an": "INT8_sym", "backend": "numpy_qdq",
+            rows.append({"phuong_an": "INT8_sym", "backend": ds[0]["backend"],
                          "benchmark_type": kind, "metric": metric,
                          "theory_order_fixed_network": order,
                          "theory_model_storage_order": 0, **fit,
@@ -88,7 +88,7 @@ def chay_benchmark_int8(config: dict, *, root=None) -> dict:
     tep = path("models_dir") / "weights_int8.npz"
     sha = luu_trong_so_int8(tep, lop)
     lop = doc_trong_so_int8(tep, sha)
-    common = {"phuong_an": "INT8_sym", "backend": "numpy_qdq",
+    common = {"phuong_an": "INT8_sym", "backend": config["quantization"]["backend"],
               "bai_toan": config["project"]["topic_id"],
               "source_model_sha256": ma_bam_mo_hinh(model),
               "weights_sha256": sha, "test_sha256": sha256(x.tobytes()).hexdigest(),
