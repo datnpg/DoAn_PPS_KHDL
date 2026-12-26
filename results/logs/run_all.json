@@ -1,0 +1,140 @@
+{
+  "status": "complete",
+  "main_rows": 9234,
+  "quality_rows": 7402,
+  "benchmark_rows": 1832,
+  "timing_rows": 1800,
+  "peak_rows": 32,
+  "source_model_sha256": "f71cfc5a37a0a3042dac1ecb05c523ac78ca9c99f4455d72af05487088e0522a",
+  "weights_sha256": "08fa83bbf8af2d3d8f9164946978af706f3b36b891afec3550512a65c5212ec3",
+  "test_sha256": "e14584ba028c003376d0efaaf8a6fdac705ae5c28bf1a27fc96d4c2a442f8a5e",
+  "elapsed_s": 192.5397502,
+  "config": {
+    "project": {
+      "group_id": "Nhom07",
+      "topic_id": "A4",
+      "topic_name": "Can bao nhieu mau hieu chuan",
+      "owners": {
+        "FP32": "Nguyen Phuc Gia Dat (24110009)",
+        "FP16": "Nguyen Phuc Gia Dat (24110009)",
+        "INT8_sym": "Phan Tuan Dat (24110011)",
+        "UINT8_asym": "Phan Duc Huy (24110084)"
+      }
+    },
+    "paths": {
+      "data_dir": "data",
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "checkpoint_fp32": "data/model_fp32.npz",
+      "results_dir": "results",
+      "tables_dir": "results/tables",
+      "figures_dir": "results/figures",
+      "logs_dir": "results/logs",
+      "models_dir": "results/models",
+      "checkpoint_fp16": "results/models/model_fp16.npz",
+      "reference_logits": "results/tables/fp_reference_logits.npz",
+      "main_csv": "results/ket_qua.csv"
+    },
+    "seeds": {
+      "split_seed": 42,
+      "train_seed": 42,
+      "calibration_seed": 2026,
+      "coverage_sim_seed": 2027,
+      "counter_exp_seed": 2028
+    },
+    "data": {
+      "dataset_name": "sklearn_digits",
+      "scale_divisor": 16.0,
+      "train_size": 1000,
+      "cal_size": 400,
+      "test_size": 397,
+      "stratify_split": true
+    },
+    "model": {
+      "architecture": "MLP_64_64_10",
+      "hidden_layer_sizes": [
+        64
+      ],
+      "activation": "relu",
+      "solver": "adam",
+      "max_iter": 500,
+      "dtype_ref": "float32"
+    },
+    "quantization": {
+      "backend": "qdq_fp32",
+      "weight_mode": "int8_symmetric_per_tensor",
+      "int8_qmin": -127,
+      "int8_qmax": 127,
+      "uint8_qmin": 0,
+      "uint8_qmax": 255,
+      "calibration_method": "minmax",
+      "quantize_layers": [
+        "input",
+        "hidden_relu",
+        "output_logits"
+      ]
+    },
+    "experiment": {
+      "calibration_sizes": [
+        4,
+        8,
+        16,
+        32,
+        64,
+        128,
+        256
+      ],
+      "n_repeats": 200,
+      "sampling_strategies": [
+        "random",
+        "stratified_brightness"
+      ],
+      "brightness_n_bins": 4,
+      "acc_drop_threshold_pp": 0.5,
+      "target_pass_rate": 0.95
+    },
+    "uncertainty": {
+      "ci_method": "wilson",
+      "confidence_level": 0.95,
+      "coverage_sim_trials": 1000,
+      "coverage_sim_p_values": [
+        0.8,
+        0.9,
+        0.95,
+        0.98
+      ]
+    },
+    "counter_experiment": {
+      "dark_only_quantile": 1,
+      "outlier_scale_factor": 5.0,
+      "outlier_count": 1,
+      "calibration_sizes": [
+        16,
+        32,
+        64
+      ],
+      "n_repeats": 100
+    },
+    "benchmark_t4": {
+      "device": "cpu",
+      "calibration_sizes_N": [
+        8,
+        16,
+        32,
+        64,
+        128,
+        256
+      ],
+      "inference_sizes_M": [
+        200,
+        400,
+        800,
+        1600,
+        3200
+      ],
+      "blas_threads": 1,
+      "timing_warmup_runs": 5,
+      "timing_repeat_runs": 50
+    }
+  }
+}

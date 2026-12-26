@@ -89,3 +89,54 @@ def chan_mang_python(attempts):
             attempts.append(event)
             raise RuntimeError(f"GD07 chặn truy cập mạng: {event}")
     sys.addaudithook(hook)
+
+
+def kiem_tra_benchmark(tep, cfg):
+    """Kiểm tra đủ lượt timing/peak từng cỡ, đúng backend và cùng lô dữ liệu."""
+    from collections import Counter
+    from math import isfinite
+
+    _, rows = doc_csv(tep)
+    b = cfg["benchmark_t4"]
+    backends = {"FP32": "numpy_fp32", "FP16": "numpy_fp16",
+                "INT8_sym": "qdq_fp32", "UINT8_asym": "qdq_fp32"}
+    expected = {}
+    for kind, sizes, modes in (
+        ("inference", b["inference_sizes_M"], tuple(backends)),
+        ("calibration", b["calibration_sizes_N"], ("INT8_sym", "UINT8_asym")),
+    ):
+        for size in sizes:
+            for pa in modes:
+                expected[(kind, str(size), pa)] = b["timing_repeat_runs"]
+    bench = [r for r in rows if r["experiment_type"] == "benchmark"]
+    fixed = {r["kich_co"] for r in bench if r["scenario"] == "fixed_test"}
+    if len(fixed) != 1:
+        raise ValueError("Thiếu benchmark fixed_test thống nhất.")
+    for pa in backends:
+        expected[("fixed_test", next(iter(fixed)), pa)] = b["timing_repeat_runs"]
+    counts, peaks = Counter(), Counter()
+    repeats, hashes = {}, {}
+    for r in bench:
+        kind, size, pa = key = r["scenario"], r["kich_co"], r["phuong_an"]
+        if key not in expected or r["backend"] != backends[pa]:
+            raise ValueError("Benchmark sai cỡ, phương án hoặc backend.")
+        digest = r["batch_sha256"]
+        if len(digest) != 64 or hashes.setdefault((kind, size), digest) != digest:
+            raise ValueError("Benchmark không dùng chung lô.")
+        if r["timing_kind"] == "benchmark_repeat":
+            value = float(r["thoi_gian_s"])
+            if not isfinite(value) or value <= 0:
+                raise ValueError("Thời gian benchmark không hợp lệ.")
+            counts[key] += 1
+            repeats.setdefault(key, set()).add(int(r["repeat_id"]))
+        elif r["timing_kind"] == "peak_traced":
+            if kind == "fixed_test" or r["thoi_gian_s"] or int(r["bo_nho_byte"]) <= 0:
+                raise ValueError("Peak benchmark không hợp lệ.")
+            peaks[key] += 1
+        else:
+            raise ValueError("Loại phép đo benchmark không hợp lệ.")
+    want_peaks = {k: 1 for k in expected if k[0] != "fixed_test"}
+    if (counts != expected or peaks != want_peaks or
+            any(repeats[k] != set(range(1, n + 1)) for k, n in expected.items())):
+        raise ValueError("Benchmark thiếu hoặc trùng lượt timing/peak.")
+    return {"timing_rows": sum(counts.values()), "peak_rows": sum(peaks.values())}

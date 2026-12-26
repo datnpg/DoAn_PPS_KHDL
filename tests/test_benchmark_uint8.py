@@ -128,11 +128,11 @@ def run(tmp_path_factory):
 
     def timing(funcs, config):
         assert not tracemalloc.is_tracing()
-        timed.append(funcs["UINT8_asym"])
+        timed.append(tuple(funcs.values()))
         return timer(funcs, config)
 
     def peak(func):
-        assert func is timed[-1]
+        assert func in timed[-1]
         assert all(p["num_threads"] == b["blas_threads"] for p in threadpool_info())
         measured.append(func)
         return do_dinh_bo_nho(func)
@@ -141,8 +141,8 @@ def run(tmp_path_factory):
         patch.setattr(quy_trinh, "do_thoi_gian_nhieu_phuong_an", timing)
         patch.setattr(quy_trinh, "do_dinh_bo_nho", peak)
         quy_trinh.chay_toan_bo(cfg, root=root)
-    assert measured == timed[1:]  # Lượt đầu dùng test gốc.
-    assert len(measured) == len(b["calibration_sizes_N"]) + len(b["inference_sizes_M"])
+    assert measured == [f for group in timed[1:] for f in group]  # Lượt đầu dùng test gốc.
+    assert len(measured) == 2 * len(b["calibration_sizes_N"]) + 4 * len(b["inference_sizes_M"])
     return cfg, root, _doc(duong_dan(cfg, "main_csv", root=root))
 
 
@@ -184,7 +184,7 @@ def test_nguon_lo_va_mien_co_dinh(run):
                 assert r["accuracy"] == r["sai_so"] == r["acc_drop_pp"] == ""
                 assert int(r["calibration_size"]) == (size if kind == "calibration" else 8)
                 if r["timing_kind"] == "peak_traced":
-                    assert r["phuong_an"] == "UINT8_asym" and r["thoi_gian_s"] == ""
+                    assert r["thoi_gian_s"] == ""
                     assert int(r["bo_nho_byte"]) > 0 and r["experiment_type"] == "benchmark"
                 elif kind == "inference" and r["phuong_an"] == "UINT8_asym":
                     assert r["bo_nho_byte"] == ref["bo_nho_byte"]

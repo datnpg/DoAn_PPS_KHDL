@@ -1,0 +1,56 @@
+{
+  "cpu": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+  "logical_cpu_count": 4,
+  "cpu_affinity_available": null,
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.13.15",
+  "numpy": "2.3.5",
+  "scikit_learn": "1.8.0",
+  "blas_threads_requested": 1,
+  "threadpools": [
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "prefix": "libscipy_openblas",
+      "version": "0.3.30",
+      "num_threads": 1,
+      "architecture": "Haswell"
+    },
+    {
+      "user_api": "openmp",
+      "internal_api": "openmp",
+      "prefix": "vcomp",
+      "version": null,
+      "num_threads": 1,
+      "architecture": null
+    },
+    {
+      "user_api": "blas",
+      "internal_api": "openblas",
+      "prefix": "libscipy_openblas",
+      "version": "0.3.30",
+      "num_threads": 1,
+      "architecture": "Haswell"
+    }
+  ],
+  "warmup_runs": 5,
+  "repeat_runs": 50,
+  "inference_sizes_M": [
+    200,
+    400,
+    800,
+    1600,
+    3200
+  ],
+  "test_size": 397,
+  "source_model_sha256": "f71cfc5a37a0a3042dac1ecb05c523ac78ca9c99f4455d72af05487088e0522a",
+  "test_sha256": "e14584ba028c003376d0efaaf8a6fdac705ae5c28bf1a27fc96d4c2a442f8a5e",
+  "timer": "perf_counter_ns",
+  "time_unit": "seconds",
+  "order": "cyclic rotation, sequential",
+  "backend": {
+    "FP32": "numpy_fp32",
+    "FP16": "numpy_fp16"
+  },
+  "note": "CPU software inference; no hardware-specific speed claim. Threadpool limit does not isolate other processes."
+}

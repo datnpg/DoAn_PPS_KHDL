@@ -1,0 +1,150 @@
+{
+  "status": "passed",
+  "python": "3.13.15 (tags/v3.13.15:4061bc4, Aug  5 2026, 13:05:39) [MSC v.1944 64 bit (AMD64)]",
+  "virtual_environment": true,
+  "config_sha256": "6c9164d1645ecbe0a4c4939de43f151b71c2b7b85468a0a2e7542d3cf0497f5e",
+  "runs": [
+    {
+      "elapsed_s": 199.36750620001112,
+      "returncode": 0,
+      "python_network_guard": "enabled_no_attempts",
+      "output_tail": [
+        "Hoan thanh: 9234 dong | 196.26 s",
+        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-t3t0foz1\\run1\\results\\ket_qua.csv"
+      ],
+      "rows": 9234,
+      "benchmark": {
+        "timing_rows": 1800,
+        "peak_rows": 32
+      }
+    },
+    {
+      "elapsed_s": 194.87602370002423,
+      "returncode": 0,
+      "python_network_guard": "enabled_no_attempts",
+      "output_tail": [
+        "Hoan thanh: 9234 dong | 190.93 s",
+        "Bang chinh: C:\\Users\\Admin\\AppData\\Local\\Temp\\gd07-t3t0foz1\\run2\\results\\ket_qua.csv"
+      ],
+      "rows": 9234,
+      "benchmark": {
+        "timing_rows": 1800,
+        "peak_rows": 32
+      }
+    }
+  ],
+  "requirements": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3",
+    "threadpoolctl": "3.6.0",
+    "PyYAML": "6.0.3",
+    "pandas": "2.2.3",
+    "matplotlib": "3.10.8",
+    "pytest": "8.4.2"
+  },
+  "checkpoint_sha256": "22aaf77e7732241376496548fb2b56dde859fa826f0cb365190f53f28bed23cf",
+  "comparison": {
+    "rows": 9234,
+    "compared_columns": [
+      "phuong_an",
+      "bai_toan",
+      "kich_co",
+      "sai_so",
+      "ghi_chu",
+      "calibration_size",
+      "sampling_strategy",
+      "repeat_id",
+      "seed",
+      "experiment_type",
+      "scenario",
+      "backend",
+      "accuracy",
+      "acc_drop_pp",
+      "accuracy_fp32",
+      "agreement",
+      "batch_sha256",
+      "benchmark_type",
+      "brightness",
+      "calibration_indices",
+      "dark_quantile",
+      "evaluation_size",
+      "hidden_relu_can_duoi",
+      "hidden_relu_can_tren",
+      "hidden_relu_lon_nhat",
+      "hidden_relu_mae_cat_bien",
+      "hidden_relu_mae_lam_tron",
+      "hidden_relu_mse_cat_bien",
+      "hidden_relu_mse_lam_tron",
+      "hidden_relu_nho_nhat",
+      "hidden_relu_scale",
+      "hidden_relu_ty_le_cat_bien",
+      "hidden_relu_zero_point",
+      "input_can_duoi",
+      "input_can_tren",
+      "input_lon_nhat",
+      "input_mae_cat_bien",
+      "input_mae_lam_tron",
+      "input_mse_cat_bien",
+      "input_mse_lam_tron",
+      "input_nho_nhat",
+      "input_scale",
+      "input_ty_le_cat_bien",
+      "input_zero_point",
+      "mae",
+      "max_abs_error",
+      "model_sha256",
+      "n_timing",
+      "outlier_factor",
+      "outlier_indices",
+      "output_logits_can_duoi",
+      "output_logits_can_tren",
+      "output_logits_lon_nhat",
+      "output_logits_mae_cat_bien",
+      "output_logits_mae_lam_tron",
+      "output_logits_mse_cat_bien",
+      "output_logits_mse_lam_tron",
+      "output_logits_nho_nhat",
+      "output_logits_scale",
+      "output_logits_ty_le_cat_bien",
+      "output_logits_zero_point",
+      "relative_l2",
+      "rmse",
+      "source_model_sha256",
+      "test_sha256",
+      "timing_kind",
+      "weights_sha256"
+    ],
+    "excluded_cost_columns": [
+      "thoi_gian_s",
+      "bo_nho_byte",
+      "time_max_s",
+      "time_mean_s",
+      "time_median_s",
+      "time_min_s",
+      "time_std_s"
+    ],
+    "sha256_run_1": "625a70feef9a912451815c9196c5cb6ca198059c8bc4954bf6c407050e557b8b",
+    "sha256_run_2": "625a70feef9a912451815c9196c5cb6ca198059c8bc4954bf6c407050e557b8b"
+  },
+  "pytest": {
+    "elapsed_s": 58.31339399999706,
+    "returncode": 0,
+    "python_network_guard": "enabled_no_attempts",
+    "output_tail": [
+      "........................................................................ [ 11%]",
+      ".................................................................s...... [ 22%]",
+      "........................................................................ [ 34%]",
+      "........................................................................ [ 45%]",
+      "........................................................................ [ 56%]",
+      "........................................................................ [ 68%]",
+      "........................................................................ [ 79%]",
+      "........................................................................ [ 90%]",
+      "...........................................................              [100%]",
+      "=========================== short test summary info ===========================",
+      "SKIPPED [1] tests\\test_cau_hinh.py:203: Hệ thống không cho tạo symlink.",
+      "634 passed, 1 skipped in 55.87s"
+    ]
+  }
+}

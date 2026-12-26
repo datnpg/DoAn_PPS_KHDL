@@ -103,7 +103,8 @@ def _suy_luan(mode, X, weights, mien):
     raise ValueError("Sai phương án 8 bit.")
 
 
-def _ve_t4(path, summaries, fits):
+def _ve_t4(path, summaries, fits, *, metric="time_median_s",
+           ylabel="Thời gian trung vị (giây)"):
     fig = Figure(figsize=(10, 4.5), layout="constrained")
     FigureCanvasAgg(fig)
     for ax, kind, xlabel in zip(fig.subplots(1, 2), ("inference", "calibration"),
@@ -115,12 +116,12 @@ def _ve_t4(path, summaries, fits):
             rows = [r for r in summaries if r["benchmark_type"] == kind
                     and r["phuong_an"] == pa]
             x = np.array([r["kich_co"] for r in rows])
-            y = np.array([r["time_median_s"] for r in rows])
+            y = np.array([r[metric] for r in rows])
             line, = ax.loglog(x, y, "o", label=pa)
             ax.loglog(x, np.exp(fit["intercept"] + fit["slope"] * np.log(x)),
                       "--", color=line.get_color())
         ax.set_xticks(x, labels=[str(v) for v in x])
-        ax.set(xlabel=xlabel, ylabel="Thời gian trung vị (giây)",
+        ax.set(xlabel=xlabel, ylabel=ylabel,
                title="Suy luận" if kind == "inference" else "Hiệu chuẩn")
         ax.grid(True, which="both", alpha=.25)
         ax.legend()
@@ -159,7 +160,7 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
             for r, t in enumerate(vals, 1):
                 raw.append(dict(common, repeat_id=r, thoi_gian_s=t))
             summary.append(dict(common, **tom_tat_thoi_gian(vals)))
-            if pa == "UINT8_asym" and kind != "fixed_test":
+            if kind != "fixed_test":
                 # Đo lại đúng hàm và lô vừa tính giờ, trước khi đổi sang cỡ khác.
                 with threadpool_limits(limits=b["blas_threads"]):
                     peak = do_dinh_bo_nho(funcs[pa])
@@ -186,22 +187,39 @@ def _benchmark(config, root, model, model16, weights, data, source, weights_sha)
             fit = uoc_luong_do_doc([r["kich_co"] for r in rows], [r["time_median_s"] for r in rows])
             fits.append(dict(phuong_an=pa, backend=BACKEND[pa], benchmark_type=kind,
                              theory_time_order=1, **fit))
+    memory = [dict(r, peak_traced_bytes=r["bo_nho_byte"]) for r in peaks]
+    memory_fits = []
+    for kind, modes in (("inference", PHUONG_AN), ("calibration", BIT8)):
+        for pa in modes:
+            rows = [r for r in memory if r["benchmark_type"] == kind and r["phuong_an"] == pa]
+            fit = uoc_luong_do_doc([r["kich_co"] for r in rows],
+                                  [r["peak_traced_bytes"] for r in rows])
+            memory_fits.append(dict(phuong_an=pa, backend=BACKEND[pa],
+                                    benchmark_type=kind, theory_working_memory_order=1,
+                                    theory_model_storage_order=0, **fit))
     tables = duong_dan(config, "tables_dir", root=root)
+    _luu_csv(tables / "benchmark_all_memory.csv", memory)
+    _luu_csv(tables / "benchmark_all_memory_complexity.csv", memory_fits)
     _luu_csv(tables / "benchmark_all_runs.csv", raw)
     _luu_csv(tables / "benchmark_all_summary.csv", summary)
     _luu_csv(tables / "benchmark_all_complexity.csv", fits)
     figures = duong_dan(config, "figures_dir", root=root)
     _ve_t4(figures / "benchmark_all_loglog.png", summary, fits)
+    _ve_t4(figures / "benchmark_all_memory_loglog.png", memory, memory_fits,
+           metric="peak_traced_bytes", ylabel="Đỉnh cấp phát ghi nhận (byte)")
     models = duong_dan(config, "models_dir", root=root)
     for pa in BIT8:
         path = models / f"activation_{pa}.npz"
         _luu_activation(path, domains[pa], pa, config, source, weights_sha)
     storage = dung_luong_uint8(models, domains["UINT8_asym"], source, weights_sha)
-    xuat_benchmark_uint8(tables, figures, summary, peaks, fits, storage, weights_sha)
+    xuat_benchmark_uint8(tables, figures, summary,
+                         [r for r in peaks if r["phuong_an"] == "UINT8_asym"],
+                         fits, storage, weights_sha)
     env = _moi_truong(config, source, test_sha)
     env.update(backend=BACKEND, calibration_size_fixed=N_ref,
                benchmark_t4=b, seeds=config["seeds"], weights_sha256=weights_sha,
                batch_sha256=batch_hashes, uint8_storage=storage,
+               memory_peak="tracemalloc, 1 lượt riêng mỗi N/M cho từng phương án; không phải RSS.",
                uint8_peak="tracemalloc, 1 lượt riêng sau timing mỗi N/M. "
                           "Có thể bỏ sót cấp phát native hoặc BLAS, không đo RSS.",
                calibration_indices_fixed=data["idx_cal"][idx].tolist(),
