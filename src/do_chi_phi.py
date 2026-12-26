@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from math import isfinite
 from pathlib import Path
 from time import perf_counter_ns
+import tracemalloc
 
 import numpy as np
 from threadpoolctl import threadpool_limits
@@ -81,18 +82,33 @@ def dung_luong_tep(tep: str | Path) -> int:
     return tep.stat().st_size
 
 
-def uoc_luong_do_doc(kich_co: Sequence[int], thoi_gian: Sequence[float]) -> dict:
-    """OLS log(t) = intercept + slope*log(M), dùng ít nhất 4 kích cỡ.
+def do_dinh_bo_nho(ham):
+    """Đo riêng một lượt, chỉ tính cấp phát mà tracemalloc theo dõi được."""
+    if tracemalloc.is_tracing():
+        raise RuntimeError("tracemalloc đang bật bên ngoài. Hãy đo trong phiên riêng.")
+    tracemalloc.start()
+    try:
+        ket_qua = ham()  # Giữ cả đầu ra đến khi đọc đỉnh cấp phát.
+        return tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
 
-    R² trên thang log-log; None khi mọi giá trị log(t) bằng nhau.
+
+def uoc_luong_do_doc(kich_co: Sequence[int], thoi_gian: Sequence[float]) -> dict:
+    """OLS log(y) = intercept + slope*log(x) cho thời gian hoặc số byte.
+
+    R² trên thang log-log, None khi mọi giá trị log(y) bằng nhau.
     """
     x, y = np.asarray(kich_co, dtype=np.float64), np.asarray(thoi_gian, dtype=np.float64)
     if (x.ndim != 1 or y.shape != x.shape or len(x) < 4
             or not np.isfinite(x).all() or not np.isfinite(y).all()
             or np.any(x <= 0) or np.any(y <= 0)
             or np.any(x != np.floor(x)) or len(np.unique(x)) != len(x)):
-        raise ValueError("Cần ít nhất 4 kích cỡ nguyên dương phân biệt và thời gian dương.")
+        raise ValueError("Cần ít nhất 4 kích cỡ nguyên dương phân biệt và số đo dương hữu hạn.")
     lx, ly = np.log(x), np.log(y)
+    # Trung bình các số thực giống nhau vẫn có thể lệch do làm tròn.
+    if np.all(ly == ly[0]):
+        return {"slope": 0.0, "intercept": float(ly[0]), "r2": None, "n_sizes": len(x)}
     dx, dy = lx - lx.mean(), ly - ly.mean()
     slope = float(np.dot(dx, dy) / np.dot(dx, dx))
     intercept = float(ly.mean() - slope * lx.mean())
