@@ -1,0 +1,397 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=20mm,headheight=16pt]{geometry}
+\usepackage{fontspec,amsmath,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\usepackage{booktabs,pgfplots,hyperref}
+\pgfplotsset{compat=1.18}
+\IfFontExistsTF{Times New Roman}
+    {\setmainfont{Times New Roman}}
+
+\definecolor{ink}{HTML}{000000}
+\definecolor{accent}{HTML}{000000}
+\hypersetup{hidelinks,pdftitle={A4 – Cần bao nhiêu mẫu hiệu chuẩn?}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily MTH10607 \quad Phương pháp số cho Khoa học Dữ liệu}
+\fancyhead[R]{\small\sffamily 24TTH\_TN}
+\fancyfoot[L]{\small\sffamily Nhóm 07 \quad Đề tài A4}
+\fancyfoot[R]{\small\sffamily\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2pt}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\renewcommand{\refname}{TÀI LIỆU THAM KHẢO}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-12pt}{6pt}{\normalfont\large\bfseries\raggedright\color{black}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-6pt}{3pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{-4pt}{2pt}{\normalfont\normalsize\bfseries\itshape}}
+\newcommand{\sectionnumberformat}{\thesection.\enspace}
+\newcommand{\subsectionnumberformat}{\thesubsection\enspace}
+\newcommand{\subsubsectionnumberformat}{\thesubsubsection\enspace}
+\renewcommand{\@seccntformat}[1]{\csname #1numberformat\endcsname}
+\@addtoreset{table}{section}
+\@addtoreset{figure}{section}
+\renewcommand{\thetable}{\thesection.\arabic{table}}
+\renewcommand{\thefigure}{\thesection.\arabic{figure}}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+\renewcommand{\contentsname}{MỤC LỤC}
+\renewcommand*\l@section[2]{\vspace{1pt}{\bfseries\@dottedtocline{1}{0pt}{1.6em}{#1}{#2}}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{1.6em}{2.5em}}
+\renewcommand*\l@subsubsection{\@dottedtocline{3}{4.1em}{3em}}
+
+\makeatother
+\graphicspath{{./}{reports/}}
+
+
+\newcommand{\link}[2]{\href{https://github.com/datnpg/DoAn_PPS_KHDL/blob/7a9881dfebefe4e829198cd34435ee003223b6c6/#1}{#2}}
+\newcommand{\cfgtable}[1]{\par\medskip\refstepcounter{table}{\small\bfseries Bảng \thetable: #1\par}}
+\newcommand{\bang}[2]{\par\medskip\refstepcounter{table}{\small\bfseries Bảng \thetable: #2\par}}
+\newcommand{\nguon}[1]{\par\vspace{-5pt}{\footnotesize\itshape\urlstyle{same} Nguồn: \link{#1}{\nolinkurl{#1}}.\par}\vspace{3pt}}
+\newcommand{\hinh}[2]{\par\noindent\begin{minipage}{\linewidth}\refstepcounter{figure}{\centering\includegraphics[width=.90\linewidth]{#1}\par}{\small\bfseries\itshape Hình \thefigure: #2\par}\end{minipage}\par}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{5pt}
+\raggedbottom\setlength{\emergencystretch}{3em}
+\begin{document}
+\begin{titlepage}
+\newgeometry{margin=23mm,headheight=16pt}
+\thispagestyle{empty}
+\begin{center}
+\IfFontExistsTF{Liberation Serif}{\fontspec{Liberation Serif}}{\fontspec{TeX Gyre Termes}}
+\fontsize{13}{19}\selectfont
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+\textbf{TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN}\\
+KHOA TOÁN – TIN HỌC
+\vspace{18mm}
+
+{\fontsize{15}{22}\selectfont\bfseries BÁO CÁO ĐỒ ÁN CUỐI KỲ\par}
+MTH10607 – Phương pháp số cho Khoa học Dữ liệu
+\vspace{12mm}
+
+\rule{0.89\linewidth}{0.8pt}\par
+\vspace{5mm}
+{\fontsize{20}{25}\selectfont\bfseries A4 – Cần bao nhiêu mẫu hiệu chuẩn?\par}
+\vspace{5mm}
+\rule{0.89\linewidth}{0.8pt}\par
+\vspace{13mm}
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{}l@{\hspace{7mm}}l@{}}
+Giảng viên: & Hà Minh Tuấn\\
+Mã lớp: & 24TTH\_TN\\
+Nhóm: & 07\\[3mm]
+\textbf{Thành viên} & \textbf{MSSV}\\
+Phan Đức Huy & 24110084\\
+Nguyễn Phúc Gia Đạt & 24110009\\
+Phan Tuấn Đạt & 24110011
+\end{tabular}
+\vfill
+
+\includegraphics[width=23mm]{logo_hcmus.png}
+\end{center}
+\end{titlepage}
+\restoregeometry
+% Mục lục tự động, ba cấp tiêu đề, trang riêng.
+\begingroup
+\fontsize{10.5}{12}\selectfont
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\clearpage
+
+\section{BÀI TOÁN, DỮ LIỆU VÀ SỰ THẬT ĐỐI CHỨNG}
+\subsection{Câu Hỏi Nghiên Cứu}
+Khi chuyển một mạng nhận dạng chữ số sang số nguyên 8 bit, ta cần xác định miền giá trị của từng lớp. Nếu chỉ quan sát vài ảnh, miền ước lượng có thể quá hẹp và làm mất các giá trị lớn. Một ảnh có biên độ cao lại có thể kéo giãn miền, khiến các giá trị gần nhau bị gán cùng mã \cite{nagel2021quantization}. Vậy cần bao nhiêu ảnh để việc chọn mẫu ít làm giảm độ chính xác phân loại?
+
+\textbf{Bốn ảnh là cỡ nhỏ nhất đã thử và đạt tiêu chí} cho cả hai phương án 8 bit với cả hai cách lấy mẫu (Bảng~\ref{main}). Tuy nhiên, kết quả ở cỡ lớn hơn không duy trì đều đặn. Vì vậy, nghiên cứu xét riêng xác suất đạt ở từng cỡ và sai lệch của các điểm số đầu ra.
+
+\subsection{Dữ Liệu Và Cách Chia Tập}
+Dữ liệu gồm 1\,797 ảnh chữ số viết tay từ hàm \texttt{load\_digits} của \textit{scikit-learn} \cite{alpaydin1998digits,sklearnDigits}. Mỗi ảnh $8\times8$ được trải thành 64 đặc trưng và chia cho 16 để đưa cường độ về $[0,1]$. \link{src/du_lieu.py}{Quy trình chia tập} phân tầng theo nhãn với hạt giống 42.
+
+\cfgtable{Ba tập dữ liệu và vai trò trong thí nghiệm}
+\begin{center}\small\begin{tabular}{@{}lrp{9.5cm}@{}}\toprule
+Tập & Số ảnh & Mục đích sử dụng\\\midrule
+Huấn luyện &1\,000&Ước lượng trọng số và hệ số chệch của mạng.\\
+Hiệu chuẩn &400&Rút các mẫu để ước lượng cực trị từng lớp.\\
+Đánh giá &397&Chấm dự đoán và so sánh \textit{logits} trên cùng các ảnh.\\\bottomrule
+\end{tabular}\end{center}
+\nguon{config.yaml}
+\subsection{Hai Đại Lượng Đối Chứng}
+\link{src/mo_hinh.py}{Mô hình} dùng \texttt{MLPClassifier} của \textit{scikit-learn} 1.8.0 với bộ tối ưu Adam \cite{sklearnMLP,kingma2014adam}. Mạng có một lớp ẩn 64 nút dùng hàm chỉnh lưu ReLU \cite{nair2010relu} và 10 đầu ra. Mô hình được huấn luyện một lần rồi lưu lại. Với ma trận ảnh $X$, phép suy luận tham chiếu là
+\[
+ H=\max(0,XW_1+b_1),\qquad Z_{32}=HW_2+b_2.
+\]
+\textbf{Nhãn thật} của từng ảnh cho biết dự đoán có đúng hay không. \textbf{\textit{Logits} FP32} là các điểm số trước \textit{softmax}, dùng làm mốc đo sai lệch số học. FP32 vẫn có thể phân loại sai, nên hai đại lượng này trả lời hai câu hỏi khác nhau.
+
+\subsection{Quy Tắc Xác Định Cỡ Mẫu Đủ}
+Theo \link{config.yaml}{cấu hình thí nghiệm}, một lượt đạt khi độ chính xác giảm dưới $0.5$ điểm phần trăm so với FP32. Với mỗi cách rút và mỗi phương án, chọn $N$ nhỏ nhất trong các cỡ đã thử có cận dưới Wilson 95\% của xác suất đạt từ $0.95$ trở lên. Mục 7 trình bày cách tính cận này.
+
+\setlength{\parskip}{2pt}
+\section{CÁC PHƯƠNG ÁN SỐ HỌC ĐƯỢC SO SÁNH}
+\cfgtable{Phương án, mã cài đặt và người phụ trách}
+\begin{center}\small\begin{tabular}{@{}lll@{}}\toprule
+Định dạng & Cài đặt trong mã nguồn của nhóm & Người phụ trách\\\midrule
+FP32 & \link{src/fp_reference.py}{Suy luận NumPy, chuẩn tham chiếu} & Nguyễn Phúc Gia Đạt\\
+FP16 & \link{src/luong_tu_hoa/fp16.py}{Chuyển đổi và suy luận FP16} & Nguyễn Phúc Gia Đạt\\
+INT8 & \link{src/quant_int8.py}{\textit{MinMax} đối xứng} & Phan Tuấn Đạt\\
+UINT8 & \link{src/luong_tu_hoa/uint8_bat_doi_xung.py}{\textit{MinMax} bất đối xứng} & Phan Đức Huy\\\bottomrule
+\end{tabular}\end{center}
+\nguon{config.yaml}
+\subsection{Số Dấu Phẩy Động}
+Theo IEEE 754 \cite{ieee754}, mỗi định dạng có một bit dấu. FP32 dùng 8 bit mũ và 23 bit phần phân số, FP16 dùng 5 và 10 bit. Khoảng cách từ 1 đến số biểu diễn kế tiếp lần lượt là $2^{-23}$ và $2^{-10}$. Giá trị hữu hạn lớn nhất tương ứng là $(2-2^{-23})2^{127}$ và $65\,504$. Khi chuyển sang FP16, chương trình giới hạn giá trị trong $[-65\,504,65\,504]$ rồi làm tròn. Mục 3 kiểm tra riêng tác động của hai bước này.
+
+\subsection{Lượng Tử Hóa Tuyến Tính Theo Từng \textit{Tensor}}
+Với bước lượng tử $s>0$ và mã của số không $z$, phép mã hóa và giải mã có dạng \cite{jacob2018quantization,nagel2021quantization}
+\[
+ q=\operatorname{clip}(\operatorname{round}(x/s)+z,q_{\min},q_{\max}),
+ \qquad \hat x=s(q-z).
+\]
+Hàm \texttt{numpy.rint} làm tròn đến số nguyên gần nhất và chọn số chẵn khi hai khoảng cách bằng nhau \cite{numpyRint}. Với miền hiệu chuẩn không suy biến, hai lưới khác nhau như sau.
+
+\subsubsection{INT8 đối xứng}
+Đặt $r=\max_i|x_i|$. Miền mã $[-127,127]$ có $z=0$ và $s=r/127$. Miền giá trị thực trải từ $-r$ đến $r$ kể cả khi các kích hoạt đều không âm.
+
+\subsubsection{UINT8 bất đối xứng}
+Đặt $a=\min(0,\min_i x_i)$, $b=\max(0,\max_i x_i)$. Miền mã $[0,255]$ có $s=(b-a)/255$ và $z=\operatorname{clip}(\operatorname{round}(-a/s),0,255)$. Sau ReLU, $a=0$ nên $z=0$ và toàn bộ mã dùng cho nửa không âm.
+
+\subsection{Hiệu Chuẩn Và Suy Luận}
+\link{src/quy_trinh.py}{Quy trình NumPy 2.3.5} dùng chung trọng số INT8 đối xứng, hệ số chệch FP32 và cùng mẫu ảnh cho hai lưới. Ba vị trí hiệu chuẩn là đầu vào, đầu ra ReLU và \textit{logits}. Chương trình lượng tử hóa rồi giải lượng tử hóa (QDQ) để nhân ma trận bằng FP32.
+
+Với $N\in\{4,8,16,32,64,128,256\}$, mỗi lượt rút không hoàn lại trong 400 ảnh. Cách thứ nhất lấy ngẫu nhiên. Cách thứ hai áp dụng nguyên tắc phân tầng \cite{neyman1934sampling} với bốn nhóm độ sáng. Mỗi cấu hình lặp 200 lần, giữ nguyên mô hình và tập đánh giá.
+
+\section{ĐỘ CHÍNH XÁC: SAI SỐ ĐO ĐƯỢC VÀ NGUỒN GỐC}
+\subsection{Độ Chính Xác Phân Loại Và Sai Lệch \textit{Logits}}
+Gọi $A$ là tỷ lệ ảnh có nhãn dự đoán đúng. Với \textit{logits} $Z$ và nhãn thật $y_i$, \link{src/fp_reference.py}{hàm đánh giá} tính
+\[
+ A=\frac{1}{397}\sum_{i=1}^{397}\mathbf{1}\{\arg\max_j Z_{ij}=y_i\},
+ \qquad D=100(A_{32}-A).
+\]
+Mức giảm $D$ có đơn vị điểm phần trăm. Sai số $L_2=\|Z-Z_{32}\|_F$ là căn bậc hai của tổng bình phương chênh lệch trên toàn ma trận \textit{logits}. Hai phương án 8 bit trong Bảng 3.1 dùng cùng lượt ngẫu nhiên số 0 tại $N=256$.
+
+\bang{ket_qua.csv}{Kết quả trên 397 ảnh đánh giá}
+\begin{center}\begin{tabular}{lrrr}\toprule
+Phương án & Đúng (\%) & Giảm (điểm \%) & $L_2$\\\midrule
+FP32 &96.9773&0&0\\
+FP16 &96.9773&0&0.156281\\
+INT8 &96.7254&0.251889&4.438524\\
+UINT8 &96.7254&0.251889&4.021718\\\bottomrule
+\end{tabular}\end{center}
+\nguon{results/ket_qua.csv}
+FP16 giữ nguyên độ chính xác và có tỷ lệ đồng thuận với FP32 bằng 1 trong \link{results/ket_qua.csv}{kết quả đối chứng}. Dù vậy, $L_2=0.156281$ cho thấy điểm số đã thay đổi. Tương tự, hai phương án 8 bit có cùng độ chính xác nhưng UINT8 có $L_2$ nhỏ hơn. Phép chọn lớp chỉ phụ thuộc vào vị trí điểm cao nhất, còn $L_2$ tính cả những điểm không quyết định nhãn.
+
+\subsection{Chuyển Đổi Từ FP32 Sang FP16}
+Để tách sai số chuyển đổi khỏi sai số truyền qua mạng, từng \textit{tensor} FP32 được đổi riêng sang FP16. Bảng 3.2 ghi chuẩn sai số của từng phép đổi.
+\bang{tables/fp16_conversion.csv}{Sai số cục bộ khi chuyển từng \textit{tensor} sang FP16}
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+\textit{Tensor} & Số phần tử & $L_2$ cắt biên & $L_2$ làm tròn\\\midrule
+Trọng số lớp ẩn & 4096 & 0 & 0.003239 \\
+Hệ số chệch lớp ẩn & 64 & 0 & 0.000225 \\
+Trọng số đầu ra & 640 & 0 & 0.002098 \\
+Hệ số chệch đầu ra & 10 & 0 & 0.000110 \\
+Ảnh đầu vào & 25408 & 0 & 0.000000 \\
+Sau ReLU & 25408 & 0 & 0.041771 \\
+\textit{Logits} & 3970 & 0 & 0.088542 \\
+\bottomrule\end{tabular}\end{center}
+\nguon{results/tables/fp16_conversion.csv}
+Cả bảy \textit{tensor} đều nằm trong miền hữu hạn FP16. Chẳng hạn, \textit{logits} chuẩn trải từ $-19.016554$ đến $17.249041$ theo \link{results/tables/fp16_conversion.csv}{bảng chuyển đổi}. Sai số $0.088542$ chỉ do đổi \textit{logits} đã tính sẵn. Mức $0.156281$ ở Bảng 3.1 còn phản ánh quá trình suy luận với tham số và giá trị trung gian FP16. Không thể lấy hiệu hai chuẩn để suy ra sai số của từng lớp.
+
+\subsection{Sai Số Cắt Biên Và Sai Số Làm Tròn Theo Từng Lớp}
+Gọi $l=s(q_{\min}-z)$ và $u=s(q_{\max}-z)$ là hai biên giải mã. Với $x_c=\operatorname{clip}(x,l,u)$, \link{src/do_sai_so.py}{phép phân rã} tại một vị trí lượng tử hóa là
+\[
+ \hat x-x=\underbrace{x_c-x}_{\text{cắt biên}}+
+ \underbrace{\hat x-x_c}_{\text{làm tròn}}.
+\]
+Bảng 3.3 lấy trung bình trị tuyệt đối (MAE) riêng cho mỗi thành phần. Tỷ lệ cắt là phần trăm phần tử nằm ngoài miền. Các số liệu thuộc lượt rút ngẫu nhiên số 0 ở hai đầu miền khảo sát. Mỗi cặp INT8 và UINT8 ở cùng $N$ dùng chung ảnh.
+
+\bang{ket_qua.csv}{Bước lượng tử và sai số cục bộ ở ba vị trí}
+\begin{center}\small\begin{tabular}{@{}llrrrrr@{}}\toprule
+Vị trí & Mã & $N$ & $s$ & Cắt (\%) & MAE cắt & MAE làm tròn\\\midrule
+Đầu vào & INT8 & 4 & 0.007874 & 0.0000 & 0.000000 & 0.000827 \\
+ & UINT8 & 4 & 0.003922 & 0.0000 & 0.000000 & 0.000412 \\
+ & INT8 & 256 & 0.007874 & 0.0000 & 0.000000 & 0.000827 \\
+ & UINT8 & 256 & 0.003922 & 0.0000 & 0.000000 & 0.000412 \\
+\midrule
+Sau ReLU & INT8 & 4 & 0.024088 & 1.0705 & 0.003256 & 0.004591 \\
+ & UINT8 & 4 & 0.011997 & 1.0666 & 0.003258 & 0.002303 \\
+ & INT8 & 256 & 0.034158 & 0.0000 & 0.000000 & 0.006668 \\
+ & UINT8 & 256 & 0.017012 & 0.0000 & 0.000000 & 0.003309 \\
+\midrule
+\textit{Logits} & INT8 & 4 & 0.096905 & 5.8690 & 0.113591 & 0.023079 \\
+ & UINT8 & 4 & 0.084978 & 8.6650 & 0.163028 & 0.019461 \\
+ & INT8 & 256 & 0.173731 & 0.0000 & 0.000000 & 0.043440 \\
+ & UINT8 & 256 & 0.147721 & 0.0504 & 0.000465 & 0.036816 \\
+\bottomrule\end{tabular}\end{center}
+\nguon{results/ket_qua.csv}
+\subsection{Vì Sao Lưới Mịn Hơn Vẫn Có Thể Sai Nhiều Hơn?}
+\subsubsection{Đầu vào}
+Các ảnh đã chuẩn hóa có giá trị không âm. Trong Bảng 3.3, cả hai lưới đều bao phủ đầu vào. Khi cùng cực đại bằng 1, bước $1/255$ của UINT8 nhỏ hơn $1/127$ của INT8. MAE làm tròn của UINT8 cũng thấp hơn.
+
+\subsubsection{Sau ReLU}
+Ở $N=4$, bước của UINT8 là $0.011997$ so với $0.024088$ của INT8. Với cùng cực đại, INT8 chỉ dùng được các mã từ 0 đến 127 cho giá trị không âm. Việc tăng số mức giúp giảm khoảng cách đến mã gần nhất trong miền, nhưng không khôi phục được phần vượt biên.
+
+\subsubsection{\textit{Logits}}
+Tại $N=4$, UINT8 có MAE làm tròn nhỏ hơn INT8 nhưng MAE cắt biên lớn hơn ($0.163028$ so với $0.113591$). Khi chuyển tới $N=256$, MAE cắt biên giảm ở cả hai lưới trong khi MAE làm tròn tăng. Đây là hai lượt minh họa cho sự đánh đổi khi mở rộng miền \textit{MinMax} \cite{nagel2021quantization}. Mục tiếp theo xét toàn bộ các lượt rút.
+
+\subsection{Ảnh Hưởng Của Cỡ Mẫu Và Cách Rút Ảnh}
+Bảng 3.4 tổng hợp 200 lượt cho mỗi tổ hợp. Các cột lần lượt ghi số lượt có $D<0.5$, trung bình và độ lệch chuẩn của $D$ (điểm phần trăm), cùng trung bình $L_2$. Do $A_{32}$ cố định, độ lệch chuẩn của $D$ cũng là độ lệch chuẩn của độ chính xác tính theo phần trăm.
+
+\bang{tables/thong_ke_theo_n.csv}{Biến động chất lượng trên hai cách lấy mẫu}
+\begin{center}\small\setlength{\tabcolsep}{4pt}\begin{tabular}{@{}rlrrrrrrrr@{}}\toprule
+&&\multicolumn{4}{c}{Ngẫu nhiên}&\multicolumn{4}{c}{Phân tầng theo độ sáng}\\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+$N$&Mã&Đạt&$\bar D$&ĐLC&$\bar L_2$&Đạt&$\bar D$&ĐLC&$\bar L_2$\\\midrule
+4 & INT8 & 198 & 0.156 & 0.135 & 22.741 & 198 & 0.137 & 0.142 & 19.652 \\
+4 & UINT8 & 200 & 0.116 & 0.126 & 30.743 & 199 & 0.134 & 0.131 & 26.827 \\
+8 & INT8 & 196 & 0.171 & 0.131 & 11.733 & 190 & 0.160 & 0.150 & 11.466 \\
+8 & UINT8 & 199 & 0.126 & 0.129 & 16.358 & 200 & 0.136 & 0.126 & 16.776 \\
+16 & INT8 & 192 & 0.166 & 0.148 & 7.208 & 195 & 0.168 & 0.139 & 7.774 \\
+16 & UINT8 & 198 & 0.141 & 0.130 & 10.611 & 199 & 0.141 & 0.128 & 10.652 \\
+32 & INT8 & 182 & 0.203 & 0.151 & 5.362 & 190 & 0.191 & 0.141 & 5.098 \\
+32 & UINT8 & 198 & 0.164 & 0.126 & 7.201 & 196 & 0.154 & 0.133 & 6.687 \\
+64 & INT8 & 182 & 0.214 & 0.140 & 4.446 & 181 & 0.205 & 0.152 & 4.501 \\
+64 & UINT8 & 194 & 0.164 & 0.135 & 5.256 & 196 & 0.164 & 0.133 & 5.220 \\
+128 & INT8 & 178 & 0.249 & 0.121 & 4.367 & 181 & 0.258 & 0.102 & 4.392 \\
+128 & UINT8 & 194 & 0.181 & 0.134 & 4.542 & 191 & 0.193 & 0.138 & 4.378 \\
+256 & INT8 & 185 & 0.268 & 0.072 & 4.445 & 188 & 0.267 & 0.060 & 4.439 \\
+256 & UINT8 & 200 & 0.209 & 0.104 & 4.097 & 200 & 0.212 & 0.099 & 4.097 \\
+\bottomrule\end{tabular}\end{center}
+\nguon{results/tables/thong_ke_theo_n.csv}
+\subsection{Độ Ổn Định Và Mức Giảm Trung Bình}
+Với INT8 ngẫu nhiên, tăng từ 4 lên 256 ảnh làm độ lệch chuẩn giảm từ $0.135$ xuống $0.072$ điểm phần trăm. Tuy nhiên, mức giảm trung bình lại tăng từ $0.156$ lên $0.268$. Các lượt rút tập trung hơn quanh một mức giảm lớn hơn, nên số lượt đạt giảm từ 198 xuống 185 (Bảng 3.4).
+
+Với UINT8 ngẫu nhiên, cả 4 và 256 ảnh đều cho 200 lượt đạt. Sai số \textit{logits} trung bình tương ứng là $30.743$ và $4.097$. Nếu cần giữ cả điểm số của mạng, hai cỡ này đem lại kết quả rất khác nhau dù cùng vượt tiêu chí phân loại.
+
+\subsection{Phân Tầng Có Giúp Giảm Số Ảnh Cần Dùng?}
+Ở $N=8$, phân tầng tăng số lượt đạt của UINT8 từ 199 lên 200 nhưng làm INT8 giảm từ 196 xuống 190. Ở $N=32$, chiều thay đổi đảo lại. INT8 tăng từ 182 lên 190, còn UINT8 giảm từ 198 xuống 196. Độ sáng là tiêu chí chọn ảnh, trong khi hiệu chuẩn dựa vào cực trị ở từng lớp. Bảng 3.4 chưa cho thấy lợi thế nhất quán của phân tầng.
+
+\input{muc_4_cap_nhat.tex}
+
+\section{ƯU ĐIỂM VÀ NHƯỢC ĐIỂM}
+\subsection{Đánh Đổi Giữa Chất Lượng, Thời Gian Và Dung Lượng}
+Bảng 5.1 ghép kết quả phân loại và chuẩn sai số ở Bảng 3.1 với trung vị thời gian và dung lượng ở Bảng 4.1. Hai dòng 8 bit dùng lượt ngẫu nhiên số 0 với 256 ảnh hiệu chuẩn để đối chiếu sai số. Tỷ lệ đạt qua nhiều lượt lấy từ Bảng 3.4.
+
+\bang{ket_qua.csv}{So sánh bốn phương án trên cùng 397 ảnh}
+\begin{center}\small\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lp{6cm}p{6.3cm}@{}}\toprule
+Mã & Ưu điểm quan sát được & Chi phí hoặc hạn chế\\\midrule
+FP32 & Trung vị thấp nhất, 0.19380 ms cho 397 ảnh. & Tệp lớn nhất, 21\,244 byte. Sai số 0 do chọn làm chuẩn.\\
+FP16 & Tệp 11\,632 byte và độ chính xác 96.9773\%, bằng FP32. & Trung vị 14.85610 ms, cao nhất trong bốn phương án trên máy đo.\\
+INT8 & Tệp 10\,642 byte, nhỏ nhất trong bảng. Trung vị 0.92115 ms. & $L_2=4.438524$, cao hơn mức 4.021718 của UINT8 ở cùng lượt.\\
+UINT8 & $L_2=4.021718$ ở lượt đối chiếu, đạt 200/200 lượt ngẫu nhiên tại $N=256$. & Trung vị 1.29295 ms so với 0.92115 ms của INT8. Tệp 10\,650 byte.\\\bottomrule
+\end{tabular}\end{center}
+\nguon{results/ket_qua.csv}
+\subsection{Cùng Số Bit, Khác Cách Phân Bố Các Mức}
+Tại $N=4$ ngẫu nhiên, UINT8 đạt 200/200 lượt, cao hơn 198/200 của INT8. Nếu xét sai lệch \textit{logits} trung bình, thứ tự đổi chiều. INT8 có $L_2=22.741$ và UINT8 có $L_2=30.743$ (Bảng 3.4). Bước sau ReLU nhỏ hơn của UINT8 giúp giảm sai số làm tròn cục bộ, nhưng Bảng 3.3 cũng cho thấy một trường hợp cắt biên \textit{logits} lớn hơn.
+
+Ở $N=256$ ngẫu nhiên, UINT8 vừa có nhiều lượt đạt hơn (200 so với 185), vừa có $L_2$ trung bình nhỏ hơn ($4.097$ so với $4.445$). Quan hệ giữa hai thước đo vì vậy phụ thuộc vào miền kích hoạt mà mẫu hiệu chuẩn bao phủ.
+
+\subsection{Chọn Tiêu Chí Phù Hợp Với Đầu Ra Cần Giữ}
+Nếu chỉ dùng nhãn dự đoán, tỷ lệ đạt trực tiếp đo mức ổn định theo yêu cầu phân loại. Nếu sử dụng cả điểm số đầu ra, mức $L_2$ của hai cấu hình có cùng tỷ lệ đạt vẫn cần được xét riêng. Trường hợp UINT8 ngẫu nhiên ở 4 và 256 ảnh trong Bảng 3.4 minh họa sự khác biệt này.
+
+Khi yêu cầu chính là giảm dung lượng, Bảng 5.1 cho thấy hai tệp 8 bit gần nhau về số byte. Nếu ưu tiên thời gian trên CPU đã đo, FP32 có lợi thế. Việc chọn lưới 8 bit cần xét thêm độ nhạy của \textit{MinMax} với ảnh có cường độ bất thường.
+
+\begingroup
+\setlength{\parskip}{1pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{3pt}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-8pt}{4pt}{\normalfont\large\bfseries\raggedright\color{black}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-4pt}{2pt}{\normalfont\normalsize\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{0pt}{-2pt}{1pt}{\normalfont\normalsize\bfseries\itshape}}
+\makeatother
+\renewcommand{\bang}[2]{\par\vspace{3pt}\refstepcounter{table}{\small\bfseries Bảng \thetable: #2\par}\vspace{2pt}}
+\renewcommand{\nguon}[1]{\par\vspace{1pt}{\footnotesize\itshape\urlstyle{same} Nguồn: \link{#1}{\nolinkurl{#1}}.\par}}
+\renewcommand{\hinh}[2]{\par\noindent\begin{minipage}{\linewidth}\refstepcounter{figure}{\centering\includegraphics[width=.83\linewidth]{#1}\par}{\small\bfseries\itshape Hình \thefigure: #2\par}\end{minipage}\par}
+\section{BẢNG QUYẾT ĐỊNH VÀ THÍ NGHIỆM NGHỊCH}
+\subsection{Lựa Chọn Theo Điều Kiện Đo Được}
+\bang{tables/bang_quyet_dinh.csv}{Quyết định theo cỡ mẫu, cách rút và mục tiêu sử dụng}
+{\centering \small\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}p{4.4cm}p{3.2cm}p{7.3cm}@{}}\toprule
+Điều kiện & Lựa chọn & Bằng chứng\\\midrule
+4 ảnh ngẫu nhiên, ưu tiên số lượt đạt & UINT8 & 200/200 so với 198/200 của INT8. Cả hai qua ngưỡng Wilson (Bảng 7.2).\\
+4 ảnh ngẫu nhiên, ưu tiên $L_2$ thấp trong hai lưới & INT8 & $L_2$ trung bình là 22.741 so với 30.743 của UINT8 (Bảng 3.4).\\
+256 ảnh phân tầng, cần đạt chuẩn Wilson & UINT8 & 200/200 lượt đạt so với 188/200 của INT8 (Bảng 3.4).\\
+128 ảnh ngẫu nhiên, giữ ngưỡng 0.95 & Chưa chọn lưới 8 bit & INT8 đạt 178/200, UINT8 đạt 194/200. Cả hai cận dưới đều dưới 0.95 (Hình 7.1).\\
+32 ảnh có một ảnh nhân 5 & Hiệu chuẩn lại & Chỉ 21/100 lượt INT8 và 16/100 lượt UINT8 đạt (Bảng 6.2).\\\bottomrule
+\end{tabular}\par}
+\nguon{results/tables/bang_quyet_dinh.csv}
+\subsection{Thay Đổi Phân Bố Ảnh Hiệu Chuẩn}
+\link{src/thi_nghiem_nghich.py}{Thí nghiệm nghịch} giữ nguyên tập đánh giá và chạy 100 lượt cho mỗi kịch bản. Nhóm ảnh tối chỉ lấy từ tứ phân vị độ sáng thấp nhất. Kịch bản ngoại lai dùng cùng mẫu với đối chứng nhưng nhân cường độ một ảnh lên 5 lần.
+
+\bang{tables/thi_nghiem_nghich.csv}{Số lượt đạt trên 100 lượt, theo thứ tự INT8 / UINT8}
+{\centering \begin{tabular}{rrrr}\toprule
+$N$ & Bình thường & Nhóm tối & Ngoại lai\\\midrule
+16&96 / 98&100 / 100&18 / 16\\
+32&94 / 97&100 / 100&21 / 16\\
+64&94 / 94&100 / 100&20 / 12\\\bottomrule
+\end{tabular}\par}
+\nguon{results/tables/thi_nghiem_nghich.csv}
+\subsection{Ngoại Lai Làm Đảo Thứ Hạng}
+Tại $N=32$, UINT8 dẫn 97 so với 94 lượt trong điều kiện thường nhưng chỉ đạt 16 so với 21 khi có ngoại lai. Hiện tượng tương tự xuất hiện ở $N=16$. Ở $N=64$, hai phương án hòa trong điều kiện thường, nên không có đảo hạng.
+
+Theo \link{results/tables/thi_nghiem_nghich.csv}{số đo tại $N=32$}, bước đầu vào trung bình của INT8 tăng từ $0.007874$ lên $0.039173$, của UINT8 từ $0.003922$ lên $0.019510$. MAE làm tròn \textit{logits} lần lượt tăng từ $0.036720$ lên $0.114748$ và từ $0.031826$ lên $0.099634$. Miền \textit{MinMax} mở rộng giải thích sự mất độ phân giải của cả hai lưới. Các trung bình này chưa xác định được ảnh nào làm đổi nhãn và gây đảo hạng.
+\section{ĐỊNH LƯỢNG BẤT ĐỊNH}
+\subsection{Xác Suất Đạt Qua Các Lượt Rút}
+Mỗi lượt cho kết quả đạt hoặc không đạt. Với $k$ lượt đạt trong $n$ lần rút, đặt $\hat p=k/n$. Khoảng Wilson hai phía 95\% với $z$ là phân vị chuẩn $0.975$ có dạng \cite{wilson1927score}
+\[
+\frac{\hat p+z^2/(2n)\ \pm\ z\sqrt{\hat p(1-\hat p)/n+z^2/(4n^2)}}{1+z^2/n}.
+\]
+Khoảng này giả định các lượt độc lập với cùng xác suất đạt trong mỗi cấu hình. Nếu tái sử dụng cùng lượt như các quan sát độc lập, khoảng có thể quá hẹp. Hai lưới được ghép cặp theo mẫu, nên các khoảng riêng không kiểm định chênh lệch giữa hai lưới.
+\hinh{wilson.pdf}{\link{results/tables/thong_ke_theo_n.csv}{Tỷ lệ đạt và khoảng Wilson theo cỡ mẫu. Đường đứt biểu thị 95\%.}}
+Với INT8 ngẫu nhiên và 8 ảnh, 196/200 lượt đạt nhưng cận dưới là $0.949713$, thấp hơn $0.95$. \link{src/thong_ke.py}{Quy tắc lựa chọn} so sánh trước khi làm tròn.
+
+\subsection{Kiểm Chứng Độ Bao Phủ}
+\bang{tables/wilson_coverage.csv}{Tỷ lệ khoảng chứa xác suất thật trong 1\,000 mô phỏng mỗi ô}
+{\centering \small\begin{tabular}{lrrrr}\toprule
+Số lượt & $p=0.80$ & $p=0.90$ & $p=0.95$ & $p=0.98$\\\midrule
+100&0.948&0.943&0.971&0.943\\
+200&0.968&0.958&0.972&0.924\\\bottomrule
+\end{tabular}\par}
+\nguon{results/tables/wilson_coverage.csv}
+Ở $n=200$, độ bao phủ giảm từ $0.972$ tại $p=0.95$ xuống $0.924$ tại $p=0.98$. Mức danh nghĩa không bảo đảm độ bao phủ đúng 95\% ở mọi $p$ \cite{brown2001coverage}.
+
+\bang{tables/co_mau_toi_thieu.csv}{Kết quả chính — Cỡ mẫu nhỏ nhất đã thử và đạt tiêu chí}\label{main}
+{\centering \small\begin{tabular}{llrrrr}\toprule
+Mã & Cách lấy mẫu & $N$ & Đạt & Tỷ lệ & Khoảng Wilson (\%)\\\midrule
+INT8 & Ngẫu nhiên &4&198/200&99.0\%&[96.43, 99.73]\\
+UINT8 & Ngẫu nhiên &4&200/200&100.0\%&[98.12, 100.00]\\
+INT8 & Phân tầng &4&198/200&99.0\%&[96.43, 99.73]\\
+UINT8 & Phân tầng &4&199/200&99.5\%&[97.22, 99.91]\\\bottomrule
+\end{tabular}\par}
+\nguon{results/tables/co_mau_toi_thieu.csv}
+\section{HẠN CHẾ, DỰ ĐOÁN SAI VÀ ĐIỀU SẼ LÀM KHÁC}
+\subsection{Đối Chiếu Với Dự Đoán Trước Thí Nghiệm}
+Các nhận định dưới đây đối chiếu lần lượt với sáu dự đoán trong \link{report/du_doan.md}{\texttt{du\_doan.md}}. Các kết luận chỉ áp dụng cho mô hình và phép chia dữ liệu đã dùng.
+
+\subsubsection{D1. FP16 giữ được độ chính xác}
+Kết quả phù hợp với dự đoán. Không có phần tử bị cắt ở bảy \textit{tensor} đã kiểm tra. Độ chính xác giữ ở $96.9773\%$, mặc dù $L_2$ của \textit{logits} là $0.156281$ (Bảng 3.1–3.2).
+
+\subsubsection{D2. UINT8 cần ít ảnh hơn INT8}
+Dự đoán đúng một phần về cơ chế. Bước sau ReLU nhỏ hơn và tại $N=256$ ngẫu nhiên, sai số \textit{logits} trung bình thấp hơn. Tuy nhiên, cả hai đều đạt từ 4 ảnh nên chưa quan sát được lợi thế về cỡ mẫu (Bảng 3.3, 3.4 và 7.2).
+
+\subsubsection{D3. Cắt biên giảm khi tăng cỡ mẫu}
+Hai lượt minh họa trong Bảng 3.3 phù hợp với dự đoán ở \textit{logits}. Riêng INT8, MAE cắt giảm từ $0.113591$ về 0 trong khi MAE làm tròn tăng từ $0.023079$ lên $0.043440$. Hai lượt này chưa chứng minh rằng cắt biên luôn gần 0 kể từ 32 ảnh.
+
+\subsubsection{D4. Phân tầng giúp đạt sớm hơn}
+Bảng 7.2 cho cùng cỡ 4 ở cả hai cách rút. Với INT8 tại 8 ảnh, độ lệch chuẩn còn tăng từ $0.131$ lên $0.150$ điểm phần trăm khi phân tầng (Bảng 3.4). Dự đoán về lợi thế ổn định không đúng cho mọi cấu hình.
+
+\subsubsection{D5. Tệp nhỏ hơn và chi phí cố định ảnh hưởng đến độ dốc}
+Hai tệp 8 bit đều lớn hơn một phần tư tệp FP32. QDQ chậm hơn FP32 trên CPU đã đo. Độ dốc thời gian dưới 1 xuất hiện ở hiệu chuẩn, còn suy luận INT8 và UINT8 có độ dốc lần lượt là $1.3321$ và $1.2790$ (Bảng 4.1–4.2).
+
+\subsubsection{D6. Ảnh tối và ảnh ngoại lai đều làm giảm tỷ lệ đạt}
+Nhánh ảnh tối bác bỏ dự đoán khi cả hai phương án đạt 100/100 ở cả ba cỡ. Nhánh ngoại lai làm tỷ lệ đạt giảm mạnh (Bảng 6.2). Tuy nhiên, \link{results/tables/thi_nghiem_nghich.csv}{tỷ lệ cắt \textit{logits} trung bình} của UINT8 tại $N=32$ vẫn dương, trái với dự đoán cắt biên bằng 0.
+
+\subsection{Phạm Vi Kết Luận Và Hướng Kiểm Tra Tiếp Theo}
+\textbf{Bốn ảnh đủ theo tiêu chí phân loại trong thí nghiệm này.} Bảng 7.2 không xác định được cỡ nhỏ nhất tuyệt đối vì chưa thử dưới 4 ảnh. Hình 7.1 cũng cho thấy không thể suy ra rằng mọi cỡ lớn hơn đều đạt. Khoảng Wilson mô tả từng cấu hình riêng, chưa bao quát việc chọn giữa nhiều cỡ mẫu hay thay đổi mô hình.
+
+Nếu làm lại, nhóm sẽ thử các cỡ dưới 4 với cách rút ngẫu nhiên, kiểm tra lại cỡ đã chọn trên tập đánh giá độc lập và lưu chênh lệch giữa hai \textit{logits} cao nhất của từng ảnh. Đại lượng cuối giúp xác định trường hợp sai lệch nhỏ vẫn đổi nhãn khi có ngoại lai.
+\endgroup
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{TÀI LIỆU THAM KHẢO}
+
+\begingroup\small\raggedright
+\bibliographystyle{unsrt}
+\IfFileExists{references.bib}{\bibliography{references}}{\bibliography{reports/references}}
+\endgroup
+\end{document}
