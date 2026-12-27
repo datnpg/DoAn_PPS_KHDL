@@ -1,93 +1,43 @@
-
-# TUYÊN BỐ PHÂN CÔNG
+# TUYÊN BỐ PHÂN CÔNG – NHÓM 07
 
 - **Học phần:** MTH10607 – Phương pháp số cho Khoa học Dữ liệu
 - **Lớp:** 24TTH_TN
-- **Nhóm:** 07
 - **Đề tài:** A4 – Cần bao nhiêu mẫu hiệu chuẩn?
 
-## 1. Phân công phương án số học
+## 1. Nguyễn Phúc Gia Đạt – 24110009
 
-| Thành viên | MSSV | Phương án | Mã phương án trong kết quả |
-|---|---|---|---|
-| Nguyễn Phúc Gia Đạt | 24110009 | FP32 đối chứng và FP16 | `FP32`, `FP16` |
-| Phan Tuấn Đạt | 24110011 | INT8 đối xứng | `INT8_sym` |
-| Phan Đức Huy | 24110084 | UINT8 bất đối xứng | `UINT8_asym` |
+**Phương án: FP32 đối chứng và FP16.**
 
-Tên người phụ trách được khai báo tại `project.owners` trong
-`config.yaml` và ghi tại cột `ghi_chu` của `results/ket_qua.csv`.
+- Chuẩn bị cấu hình, dữ liệu và mô hình đối chứng.
+- Triển khai FP32, FP16 và đo chi phí thực nghiệm.
+- Tích hợp quy trình chạy, kiểm tra tính tái lập.
+- Hoàn thiện README, kiểm thử và notebook 01.
+- Phụ trách mục 1 và phối hợp thực hiện mục 4 của báo cáo.
 
-## 2. Phân công mã nguồn và kiểm thử
+## 2. Phan Tuấn Đạt – 24110011
 
-### Nguyễn Phúc Gia Đạt
+**Phương án: INT8 đối xứng.**
 
-- Cấu hình, dữ liệu và mô hình đối chứng:
-  `config.yaml`, `src/cau_hinh.py`, `src/du_lieu.py`,
-  `src/mo_hinh.py`.
-- FP32 và FP16: `src/fp_reference.py`,
-  `src/luong_tu_hoa/fp32.py`, `src/luong_tu_hoa/fp16.py`.
-- Benchmark và tái lập: `src/benchmark_fp.py`,
-  `src/kiem_tra_tai_lap.py`, `scripts/kiem_tra_tai_lap.py`.
-- Kiểm thử: `test_cau_hinh.py`, `test_du_lieu.py`,
-  `test_mo_hinh.py`, `test_fp16.py`, `test_tai_lap.py`.
-- Notebook: `01_fp32_fp16.ipynb`.
-- Hoàn thiện `README.md` và tích hợp `scripts/run_all.py`.
+- Lượng tử hóa trọng số INT8 và hiệu chuẩn MinMax.
+- Triển khai suy luận, đánh giá sai số và benchmark INT8.
+- Hoàn thiện kiểm thử và notebook 02.
+- Chủ trì mục 4, phối hợp thực hiện mục 6 của báo cáo.
 
-### Phan Tuấn Đạt
+## 3. Phan Đức Huy – 24110084
 
-- Lượng tử hóa INT8, trọng số INT8 dùng chung và hiệu chuẩn MinMax:
-  `src/quant_int8.py`, `src/hieu_chuan.py`.
-- Suy luận và đánh giá INT8:
-  `src/luong_tu_hoa/int8_doi_xung.py`, `src/thuc_nghiem.py`.
-- Benchmark INT8: `src/benchmark_int8.py`,
-  `scripts/benchmark_int8.py`.
-- Kiểm thử: `test_quant_errors.py`, `test_hieu_chuan.py`,
-  `test_int8.py`, `test_benchmark_int8.py`,
-  `test_tich_hop_int8.py`.
-- Notebook: `02_int8_doi_xung.ipynb`.
+**Phương án: UINT8 bất đối xứng.**
 
-### Phan Đức Huy
+- Triển khai hiệu chuẩn, suy luận và benchmark UINT8.
+- Đo sai số, phân tích thống kê và khoảng tin cậy Wilson.
+- Thực hiện thí nghiệm nghịch và xuất kết quả.
+- Hoàn thiện kiểm thử và notebook 03–04.
+- Chủ trì mục 5, 7, 8 và phối hợp thực hiện mục 6 của báo cáo.
 
-- Hiệu chuẩn và suy luận UINT8 bất đối xứng:
-  `src/luong_tu_hoa/uint8_bat_doi_xung.py`.
-- Đo sai số, thống kê và khoảng tin cậy Wilson:
-  `src/do_sai_so.py`, `src/thong_ke.py`.
-- Thí nghiệm nghịch và xuất kết quả:
-  `src/thi_nghiem_nghich.py`, `src/xuat_ket_qua.py`.
-- Benchmark UINT8: `src/benchmark_uint8.py`.
-- Kiểm thử: `test_uint8.py`, `test_do_sai_so.py`,
-  `test_thong_ke.py`, `test_thuc_nghiem.py`,
-  `test_benchmark_uint8.py`.
-- Notebook: `03_uint8_bat_doi_xung.ipynb`,
-  `04_phan_tich_ket_qua.ipynb`.
+## 4. Trách nhiệm chung
 
-### Phần mã nguồn phối hợp chung
-
-Cả ba thành viên phối hợp tích hợp thực nghiệm tại
-`src/quy_trinh.py`, đo chi phí tại `src/do_chi_phi.py`
-và kiểm thử quy trình tại `tests/test_quy_trinh.py`.
-
-Các phương án INT8 và UINT8 sử dụng chung trọng số INT8
-và backend `qdq_fp32`.
-
-## 3. Phân công báo cáo
-
-| Mục | Nội dung | Thành viên phụ trách |
-|---|---|---|
-| 1 | Bài toán, dữ liệu và sự thật đối chứng | Gia Đạt |
-| 2 | Các phương án số học được so sánh | Cả ba thành viên theo phương án phụ trách |
-| 3 | Độ chính xác: sai số đo được và nguồn gốc | Cả ba thành viên theo phương án phụ trách |
-| 4 | Độ phức tạp và chi phí | Tuấn Đạt chủ trì, Gia Đạt và Đức Huy phối hợp |
-| 5 | Ưu điểm và nhược điểm | Đức Huy chủ trì, cả nhóm phối hợp |
-| 6 | Bảng quyết định và thí nghiệm nghịch | Đức Huy và Tuấn Đạt |
-| 7 | Định lượng bất định | Đức Huy |
-| 8 | Hạn chế, dự đoán sai và điều sẽ làm khác | Đức Huy chủ trì, cả nhóm phối hợp |
-
-## 4. Trách nhiệm chung và bảo vệ
-
-Cả nhóm thống nhất thiết kế thực nghiệm, kiểm tra tính tái lập,
-đối chiếu số liệu báo cáo với kết quả sinh tự động và hoàn thiện
-tài liệu nộp.
-
-Mỗi thành viên trình bày, giải thích mã nguồn và trả lời câu hỏi
-về phương án số học mình phụ trách trong buổi bảo vệ.
+- Thực hiện mục 2–3 theo phương án số học phụ trách.
+- Tích hợp, kiểm thử và nghiệm thu chương trình.
+- Đối chiếu báo cáo với kết quả thực nghiệm.
+- Hoàn thiện slide và tài liệu nộp.
+- Mỗi thành viên chịu trách nhiệm giải thích mã nguồn,
+  kết quả và phương án của mình trong buổi bảo vệ.
